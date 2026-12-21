@@ -686,7 +686,7 @@ function xlabels(g,days,x){
  const step=Math.ceil(days.length/8);return days.map((d,i)=>i%step?'':`<text x="${x(i)}" y="${g.H-8}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${+d.slice(5,7)}/${+d.slice(8)}</text>`).join('')}
 const short=v=>v>=1e6?(v/1e6).toFixed(1)+'백만':v>=1e4?(v/1e4).toFixed(v>=1e5?0:1)+'만':Math.round(v).toLocaleString();
 function drawRev(days,svg=$('revChart')){
-  const g=svgBase(svg),max=axisMax(Math.max(...days.map(rev),1)),bw=(g.W-g.L-g.R)/days.length,h=v=>(g.H-g.T-g.B)*v/max;
+  const g=svgBase(svg),max=Math.max(4,axisMax(Math.max(...days.map(rev),1))),bw=(g.W-g.L-g.R)/days.length,h=v=>(g.H-g.T-g.B)*v/max;
   let s=grid(g,max,short);
   days.forEach((d,i)=>{const a=val('adsense','earnings',d)||0,p=val('adpost','earnings',d)||0,x=g.L+i*bw+bw*.15,w=Math.max(1,bw*.7),y0=g.H-g.B;
     s+=`<g data-d="${d}"><rect x="${g.L+i*bw}" y="${g.T}" width="${bw}" height="${g.H-g.T-g.B}" fill="transparent"/><rect x="${x}" y="${y0-h(a)}" width="${w}" height="${h(a)}" fill="var(--c1)" rx="1.5"/><rect x="${x}" y="${y0-h(a)-h(p)}" width="${w}" height="${h(p)}" fill="var(--c2)" rx="1.5"/></g>`});
@@ -1116,7 +1116,7 @@ function renderHome(){
  const w=week.map(x=>x[i]),lo=Math.min(...w),hi=Math.max(...w);
  const path=w.map((x,j)=>(2+j*13)+','+(34-29*(x-lo)/(hi-lo||1))).join(' ');
  const spark=hi>lo&&!w.includes(null)?'<svg class="spark" viewBox="0 0 84 38"><polyline points="'+path+'" fill="none" stroke="var(--'+a+')" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>':'';
- return '<div class="stat" style="--p:var(--'+p+');--c:var(--'+c+')"><div class="statTitle"><i>'+icon(key)+'</i>'+studioNames[i]+(best[i]?.record?'<em>🏆 신기록</em>':'')+'</div><strong>'+pretty(v,i)+'</strong><small>'+label+'</small>'+spark+'</div>';
+ return '<div class="stat" style="--p:var(--'+p+');--c:var(--'+c+')"><div class="statTitle"><i>'+icon(key)+'</i>'+studioNames[i]+(i===3&&pvCount(yest)<CH.length?'<em>'+pvCount(yest)+'/'+CH.length+'채널</em>':best[i]?.record?'<em>🏆 신기록</em>':'')+'</div><strong>'+pretty(v,i)+'</strong><small>'+label+'</small>'+spark+'</div>';
  }).join('');
  const days=[];for(let d=today.slice(0,8)+'01';d<today;d=addDays(d,1))days.push(d);
  if(days.length)drawRev(days,$('studioChart'));else $('studioChart').innerHTML='<text x="12" y="52" fill="currentColor">이번 달 첫 수집을 기다리고 있어요.</text>';
