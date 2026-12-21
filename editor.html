@@ -726,11 +726,33 @@ function icon(c,type,x,y,r,col,inner){
   if(type==='arrow'){c.beginPath();c.moveTo(x-r*.5,y);c.lineTo(x+r*.45,y);c.moveTo(x+r*.1,y-r*.4);c.lineTo(x+r*.5,y);c.lineTo(x+r*.1,y+r*.4);c.stroke()}
   c.restore();
 }
+// Measure visible ink so all five fonts share the same safe margins.
+function titleRun(c,text,F,size,maxWidth,maxHeight){
+  c.save();
+  c.textAlign='left';c.textBaseline='alphabetic';
+  c.font=F.w+' '+size+'px '+F.f+', sans-serif';
+  const m=c.measureText(text);
+  const left=m.actualBoundingBoxLeft,right=m.actualBoundingBoxRight;
+  const top=m.actualBoundingBoxAscent,bottom=m.actualBoundingBoxDescent;
+  const width=Math.max(1,left+right),height=Math.max(1,top+bottom);
+  const sy=Math.min(1,maxHeight/height,maxWidth/(width*.80)),sx=Math.min(sy,maxWidth/width);
+  const font=c.font;
+  c.restore();
+  return {width:width*sx,paint(x,y,color){
+    c.save();c.translate(x,y);c.scale(sx,sy);
+    c.textAlign='left';c.textBaseline='alphabetic';c.font=font;c.fillStyle=color;
+    c.fillText(text,(left-right)/2,(top-bottom)/2);c.restore();
+  }};
+}
 function pill(c,cx,cy,t,F,size,bg,fg,btn,iconCol,iconInner,outline){
-  fitFont(c,t,F,size,640);const tw=c.measureText(t).width,ir=size*.42,gap=size*.25,padX=size*.55,w=tw+ir*2+gap+padX*2,h=size*1.45;
+  size*=1.30;
+  const ir=size*.38,gap=size*.19,padX=size*.39,h=size*1.35;
+  const available=1000*c.canvas.width/c.canvas.height-84-2*Math.abs(cx-500);
+  const fixed=2*ir+gap+2*padX;
+  const run=titleRun(c,t,F,size,available-fixed,size*.98),w=run.width+fixed;
   if(bg){rr(c,cx-w/2,cy-h/2,w,h,h/2);if(outline){c.lineWidth=8;c.strokeStyle=bg;c.stroke()}else{c.fillStyle=bg;c.fill()}}
   icon(c,btn,cx-w/2+padX+ir,cy,ir,iconCol,iconInner);
-  c.textAlign='left';c.textBaseline='middle';c.fillStyle=fg;c.fillText(t,cx-w/2+padX+ir*2+gap,cy+size*.04);
+  run.paint(cx+ir+gap/2,cy,fg);
 }
 let PHOTO=null;
 const PLAY={bottom2:'아래 두 줄',topband:'위 검은 띠',botwhite:'아래 흰 띠',center:'가운데 크게',leftpanel:'왼쪽 글자판',botyellow:'아래 노란 띠'};
@@ -781,24 +803,69 @@ function draw(cv,o,words=null){
   const Y='#ffe500',K='#111';
   const tint=(col,a)=>{c.save();c.globalAlpha=a;c.fillStyle=col;c.fillRect(edge,0,width,1000);c.restore()};
   if(o.mode==='photo'){drawPhoto(c,o);return}
-  const mark=(type)=>{fitFont(c,l1,F,200,760+extra);const w=c.measureText(l1).width,ir=78,x0=500-(w+ir*2+30)/2;icon(c,type,x0+ir,215,ir,P.m,'#fff');c.textAlign='left';c.textBaseline='middle';c.fillStyle=type==='star'?K:P.m;c.fillText(l1,x0+ir*2+30,223)};
-  const wOf=(t,size,maxW)=>{fitFont(c,t,F,size,maxW);return c.measureText(t).width};
+  const line=(row,size,y,col,maxH=256,maxW=width-88,x=500)=>{
+    const run=titleRun(c,row===1?l1:l2,F,size*(row===1?1.25:1.20),maxW,maxH);
+    run.paint(x,y,col);
+  };
+  const mark=type=>{
+    const ir=86,gap=26,run=titleRun(c,l1,F,250,width-88-2*ir-gap,244);
+    icon(c,type,500-(run.width+gap)/2,190,ir,P.m,'#fff');
+    run.paint(500+ir+gap/2,190,type==='star'?K:P.m);
+  };
+  const action=(y,size,bg,fg,inner,outline=false,x=500)=>pill(c,x,y,l3,F,size,bg,fg,b,fg,inner,outline);
+  const panel=(inset,y,h,r,col)=>{
+    rr(c,edge+inset,y,width-inset*2,h,r);c.fillStyle=col;c.fill();
+  };
   switch(o.layout){
-    case 'pillb':txt(c,l1,F,230,880+extra,500,230,P.m);txt(c,l2,F,240,880+extra,500,500,P.a);pill(c,500,790,l3,F,120,P.m,Y,b,Y,P.m);break;
-    case 'marker':{txt(c,l1,F,220,880+extra,500,220,K);const w=Math.min(wOf(l2,230,880+extra),880+extra)+60;c.fillStyle='#fff27a';c.fillRect(500-w/2,445,w,150);txt(c,l2,F,230,880+extra,500,515,P.m);pill(c,500,810,l3,F,100,null,P.a,b,P.a,'#fff');break}
-    case 'under':{txt(c,l1,F,220,880+extra,500,215,P.m);const w=Math.min(wOf(l2,230,880+extra),880+extra)+20;txt(c,l2,F,230,880+extra,500,470,K);c.fillStyle=P.m;c.fillRect(500-w/2,605,w,28);pill(c,500,800,l3,F,100,null,P.m,b,P.m,'#fff');break}
-    case 'vbar':c.fillStyle=P.m;c.fillRect(70+edge,90,22,500);txt(c,l1,F,210,800+extra,540,215,P.m);txt(c,l2,F,220,800+extra,540,470,P.a);pill(c,540,800,l3,F,100,null,P.a,b,P.a,'#fff');break;
-    case 'band':c.fillStyle=P.m;c.fillRect(edge,0,width,730);txt(c,l1,F,220,880+extra,500,220,'#fff');txt(c,l2,F,230,880+extra,500,500,Y);c.fillStyle=Y;c.fillRect(edge,730,width,270);pill(c,500,865,l3,F,120,null,K,b,K,Y);break;
-    case 'half':txt(c,l1,F,230,880+extra,500,225,P.m);c.fillStyle=P.m;c.fillRect(edge,450,width,550);txt(c,l2,F,220,860+extra,500,630,'#fff');pill(c,500,865,l3,F,100,Y,Y,b,Y,P.m,true);break;
-    case 'fill':c.fillStyle=P.m;c.fillRect(edge,0,width,1000);txt(c,l1,F,220,880+extra,500,250,'#fff');txt(c,l2,F,240,880+extra,500,530,Y);pill(c,500,810,l3,F,112,'#fff',P.m,b,P.m,'#fff');break;
-    case 'soft':tint(P.m,.08);txt(c,l1,F,220,880+extra,500,230,P.m);txt(c,l2,F,230,880+extra,500,500,P.a);pill(c,500,790,l3,F,110,P.a,'#fff',b,'#fff',P.a);break;
-    case 'check':mark('check');txt(c,l2,F,240,880+extra,500,500,K);c.save();c.globalAlpha=.1;c.fillStyle=P.m;c.fillRect(edge,720,width,280);c.restore();pill(c,500,860,l3,F,120,null,P.m,b,P.m,'#fff');break;
-    case 'bubble':tint(P.m,.07);rr(c,90+edge,60,820+extra,300,48);c.fillStyle=P.m;c.fill();c.beginPath();c.moveTo(300,355);c.lineTo(400,355);c.lineTo(310,440);c.closePath();c.fill();txt(c,l1,F,210,760+extra,500,212,'#fff');txt(c,l2,F,220,880+extra,500,610,P.a);pill(c,500,850,l3,F,100,Y,K,b,K,Y);break;
-    case 'box':txt(c,l1,F,220,880+extra,500,200,K);rr(c,70+edge,370,860+extra,280,36);c.fillStyle=P.m;c.fill();txt(c,l2,F,220,800+extra,500,515,'#fff');pill(c,500,820,l3,F,110,null,P.m,b,P.m,'#fff');break;
-    case 'bigNum':txt(c,l1,F,160,880+extra,500,180,K);txt(c,l2,F,300,920+extra,500,490,P.m);pill(c,500,830,l3,F,110,P.m,Y,b,Y,P.m);break;
-    case 'star':mark('star');txt(c,l2,F,250,880+extra,500,500,K);pill(c,500,820,l3,F,110,P.m,'#fff',b,'#fff',P.m);break;
-    case 'twobox':c.save();c.globalAlpha=.1;rr(c,110+edge,70,780+extra,260,40);c.fillStyle=P.m;c.fill();c.restore();txt(c,l1,F,200,720+extra,500,200,P.m);rr(c,80+edge,380,840+extra,270,40);c.fillStyle=P.m;c.fill();txt(c,l2,F,220,780+extra,500,515,'#fff');pill(c,500,820,l3,F,100,null,P.a,b,P.a,'#fff');break;
-    default:c.fillStyle=K;c.fillRect(edge,0,width,350);txt(c,l1,F,230,900+extra,500,180,Y);txt(c,l2,F,250,900+extra,500,560,P.m);pill(c,500,830,l3,F,118,P.a,Y,b,Y,P.a);
+    case 'pillb':
+      line(1,230,175,P.m);line(2,240,498,P.a);action(830,120,P.m,Y,P.m);break;
+    case 'marker':
+    case 'under':{
+      const marker=o.layout==='marker';
+      line(1,220,174,marker?K:P.m);
+      const run=titleRun(c,l2,F,276,width-112,248);
+      c.fillStyle=marker?'#fff27a':P.m;
+      c.fillRect(500-run.width/2-22,marker?418:632,run.width+44,marker?180:24);
+      run.paint(500,marker?501:478,marker?P.m:K);
+      action(830,100,null,marker?P.a:P.m,'#fff');break;
+    }
+    case 'vbar':
+      c.fillStyle=P.m;c.fillRect(edge+40,67,24,558);
+      line(1,210,190,P.m,246,width-140,530);line(2,220,500,P.a,246,width-140,530);
+      action(825,100,null,P.a,'#fff',false,530);break;
+    case 'band':
+      c.fillStyle=P.m;c.fillRect(edge,0,width,730);
+      line(1,220,193,'#fff');line(2,230,527,Y);
+      c.fillStyle=Y;c.fillRect(edge,730,width,270);action(865,120,null,K,Y);break;
+    case 'half':
+      line(1,230,210,P.m,285);c.fillStyle=P.m;c.fillRect(edge,425,width,575);
+      line(2,220,592,'#fff',242);action(864,100,Y,Y,P.m,true);break;
+    case 'fill':
+      c.fillStyle=P.m;c.fillRect(edge,0,width,1000);
+      line(1,220,180,'#fff');line(2,240,505,Y);action(830,112,'#fff',P.m,'#fff');break;
+    case 'soft':
+      tint(P.m,.08);line(1,220,180,P.m);line(2,230,498,P.a);action(830,110,P.a,'#fff',P.a);break;
+    case 'check':
+      mark('check');line(2,240,515,K);
+      c.save();c.globalAlpha=.1;c.fillStyle=P.m;c.fillRect(edge,720,width,280);c.restore();
+      action(860,120,null,P.m,'#fff');break;
+    case 'bubble':
+      tint(P.m,.07);panel(36,40,306,48,P.m);c.beginPath();c.moveTo(300,340);c.lineTo(400,340);c.lineTo(310,411);c.closePath();c.fill();
+      line(1,210,193,'#fff',240,width-150);line(2,220,568,P.a,232);action(852,100,Y,K,Y);break;
+    case 'box':
+      line(1,220,174,K,248);panel(32,354,306,36,P.m);line(2,220,507,'#fff',236,width-140);
+      action(836,110,null,P.m,'#fff');break;
+    case 'bigNum':
+      line(1,160,153,K,196);line(2,300,479,P.m,336);action(838,110,P.m,Y,P.m);break;
+    case 'star':
+      mark('star');line(2,250,502,K,268);action(835,110,P.m,'#fff',P.m);break;
+    case 'twobox':
+      c.save();c.globalAlpha=.1;panel(48,36,294,40,P.m);c.restore();
+      line(1,200,183,P.m,226,width-168);panel(34,370,300,40,P.m);
+      line(2,220,520,'#fff',232,width-140);action(838,100,null,P.a,'#fff');break;
+    default:
+      c.fillStyle=K;c.fillRect(edge,0,width,350);line(1,230,175,Y,264);
+      line(2,250,536,P.m,266);action(850,118,P.a,Y,P.a);
   }
 }
 
