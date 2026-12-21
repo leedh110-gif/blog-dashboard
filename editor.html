@@ -165,6 +165,9 @@ section.step>p.lead{color:var(--mute);margin:0 0 18px;font-size:15.5px}
 .card small{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;padding:6px 4px 0}
 .tune{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;margin-top:22px}
 @media(max-width:800px){.tune{grid-template-columns:minmax(0,1fr)}}
+.wpGrid{display:grid;grid-template-columns:1.8fr 1fr;gap:22px;margin-top:20px;align-items:center}
+#wpCanvas{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 2px 10px #0002}
+@media(max-width:820px){.wpGrid{grid-template-columns:1fr}}
 #big{width:100%;aspect-ratio:1;border-radius:12px;background:#fff;box-shadow:0 2px 10px #0002}
 .opt{font-size:14px;color:var(--mute);margin:14px 0 6px}
 .opt:first-child{margin-top:0}
@@ -185,7 +188,29 @@ section.step>p.lead{color:var(--mute);margin:0 0 18px;font-size:15.5px}
   <div class="tchips" id="tchips"></div>
 
   <div class="lbl">썸네일</div>
-  <div class="seg" id="thMode"><button data-v="text">정보성 · 글씨 썸네일</button><button data-v="photo">이슈성 · 사진 썸네일</button></div>
+  <div class="seg" id="thMode"><button data-v="text">정보성 · 글씨 썸네일</button><button data-v="photo">이슈성 · 사진 썸네일</button><button data-v="wp">워프용 · 1400×800</button></div>
+<div id="wpPanel" hidden>
+ <div class="row" style="margin:16px 0">
+  <div class="seg" id="wpMode"><button data-v="text">글씨</button><button data-v="photo">사진</button></div>
+  <button class="btn" id="wpPick" hidden>사진 올리기</button><input type="file" accept="image/*" id="wpFile" hidden>
+  <span class="mute" style="font-size:14px" id="wpHint"></span>
+ </div>
+ <div class="tri">
+  <div><label for="wpTitle">첫 줄</label><input id="wpTitle" type="text" maxlength="48" placeholder="비워 두면 글 제목을 사용해요"></div>
+  <div><label for="wpSub">둘째 줄 · 선택</label><input id="wpSub" type="text" maxlength="36" placeholder="예) 신청 조건과 지급일"></div>
+  <div><label for="wpTag">분류 · 선택</label><input id="wpTag" type="text" maxlength="16" placeholder="예) 생활 정보"></div>
+ </div>
+ <div class="wpGrid">
+  <canvas id="wpCanvas" width="1400" height="800" aria-label="워드프레스 대표 이미지 미리보기"></canvas>
+  <div>
+   <div class="opt">배치</div>
+   <div class="pills" id="wpLayout"><button data-v="left">왼쪽</button><button data-v="center">가운데</button><button data-v="bottom">왼쪽 아래</button></div>
+   <div class="opt">색</div><div class="sw" id="wpColors"></div>
+   <div class="opt">글꼴</div><div class="pills" id="wpFonts"></div>
+  </div>
+ </div>
+</div>
+<div id="naverPanel">
   <div id="drop" tabindex="0" role="button" aria-label="사진 올리기" hidden style="margin-top:14px;background:var(--field);border:2px dashed var(--line);border-radius:16px;padding:30px 16px;text-align:center;cursor:pointer"><b style="font-size:17px">사진 올리기</b><div class="mute" style="font-size:14.5px;margin-top:6px" id="dropMsg">사진을 여기로 끌어다 놓거나, 눌러서 골라요. 복사한 사진은 Ctrl+V(맥은 ⌘V)로 붙여도 돼요.</div><input type="file" id="photo" accept="image/*" hidden></div>
   <div class="tri" id="triPhoto" style="margin-top:16px" hidden>
     <div><label>첫 줄 · 검색어 <em id="pc1"></em></label><input type="text" id="p1" autocomplete="off" placeholder="연말정산 2026년"></div>
@@ -210,8 +235,10 @@ section.step>p.lead{color:var(--mute);margin:0 0 18px;font-size:15.5px}
       <div class="mini"><figure style="margin:0"><img id="m1" width="150" height="150" alt="썸네일 중간 크기"><figcaption class="mute" style="font-size:13px">150px</figcaption></figure><figure style="margin:0"><img id="m2" width="100" height="100" alt="썸네일 작은 크기"><figcaption class="mute" style="font-size:13px">100px</figcaption></figure></div>
     </div>
   </div>
+</div>
   <div class="row" style="margin-top:22px"><button class="btn pri" id="thCopy" style="min-height:48px;padding:10px 22px;font-size:16px">그림 복사</button><button class="btn" id="saveImg" style="min-height:48px;padding:10px 22px;font-size:16px;color:#2f6bd8">그림 내려받기</button><span style="flex:1"></span><a href="#s4" id="goS4" style="color:var(--mute);font-weight:600;text-decoration:none">다음: 네이버에 붙이기 →</a></div>
-  <p class="mute" style="font-size:14px;margin:8px 0 0">복사한 그림은 네이버 글쓰기 본문 맨 위에서 Ctrl+V(맥은 ⌘V) 하면 첫 사진(대표 사진)으로 들어가요.</p>
+  <p id="wpHelp" class="mute" hidden>1400×800 PNG로 내려받아 워드프레스 글의 특성 이미지로 등록하세요.</p>
+  <p id="naverHelp" class="mute" style="font-size:14px;margin:8px 0 0">복사한 그림은 네이버 글쓰기 본문 맨 위에서 Ctrl+V(맥은 ⌘V) 하면 첫 사진(대표 사진)으로 들어가요.</p>
 </section>
 
 <style>
@@ -288,7 +315,7 @@ const CFG_NAMES={bold:'굵게',navy:'남색',hl:'형광',quote:'인용구',heads
 const CHIP_KEYS={info:['chars','heads','bold','navy','hl','quote','tags','ai'],issue:['chars','heads','bold','navy','hl','quote','imgs','tags','ai']};
 const FIXED=k=>k==='h'||k==='t'||k==='lab'||k==='lead'||k==='img';
 const blankTh=()=>({p1:'',p2:'',pw:'',play:'bottom2',pfont:'bhs',mode:'text',group:'emph',layout:'head',font:'doh',color:0,btn:'play',l1:'',l2:'',l3:'',seed:0});
-const blank=()=>({kw:'',type:'info',raw:'',mine:'',width:20,v2:1,v3:1,wrap:true,natural:true,chunk:2,spacing:'line',emph:{},marks:{},autoNum:true,native:false,reflow:true,mode:'emph',title:'',th:blankTh(),copied:{}});
+const blank=()=>({kw:'',type:'info',raw:'',mine:'',width:20,v2:1,v3:1,wrap:true,natural:true,chunk:2,spacing:'line',emph:{},marks:{},autoNum:true,native:false,reflow:true,mode:'emph',title:'',wp:{wpTitle:'',wpSub:'',wpTag:'',layout:'left',font:'pre',mode:'text',color:0},th:blankTh(),copied:{}});
 
 let state=blank(), cfg=JSON.parse(JSON.stringify(DEF_CFG)), extra='';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){state=Object.assign(blank(),s.state||{});state.marks=state.marks||{};if(state.natural===undefined)state.natural=true;if(state.chunk===undefined)state.chunk=2;if(!state.spacing)state.spacing='line';if(state.autoNum===undefined)state.autoNum=true;if(state.native===undefined||!(s.state||{}).v3)state.native=false;if(state.reflow===undefined)state.reflow=true;state.v3=1;if(!(s.state||{}).v2){state.width=20;state.v2=1}state.th=Object.assign(blankTh(),state.th||{});if(!['head','check','bubble','box','pillb','marker','under','vbar','band','half','fill','soft','bigNum','star','twobox'].includes(state.th.layout))state.th.layout='head';if(s.cfg&&s.cfgV===2)cfg={info:Object.assign({},DEF_CFG.info,s.cfg.info),issue:Object.assign({},DEF_CFG.issue,s.cfg.issue)};extra=s.extra||''}}catch(e){}
@@ -746,8 +773,138 @@ function draw(cv,o){
     default:c.fillStyle=K;c.fillRect(0,0,1000,350);txt(c,l1,F,230,900,500,180,Y);txt(c,l2,F,250,900,500,560,P.m);pill(c,500,830,l3,F,118,P.a,Y,b,Y,P.a);
   }
 }
+
+const wpThemes=[
+ ['바다','#102344','#2354ab','#8be9ff'],['숲','#063835','#137461','#c6ff95'],
+ ['자두','#371637','#963663','#ffce99'],['보라','#241650','#6541ba','#e4ccff'],
+ ['먹색','#101419','#384452','#ffdb61']
+];
+const isWP=()=>state.th.mode==='wp';
+let wpPhoto=null,wpLoad=0;
+function wpWords(){
+ const w=state.wp;
+ return [w.wpTitle.trim()||state.title.trim(),w.wpSub.trim(),w.wpTag.trim()];
+}
+function wpDraw(){
+ const w=state.wp,c=$('wpCanvas').getContext('2d'),F=FONTS[w.font];
+ const [,dark,light,accent]=wpThemes[w.color];
+ const [title,sub,tag]=wpWords(),center=w.layout==='center',bottom=w.layout==='bottom';
+ const photo=w.mode==='photo'&&wpPhoto;
+ const g=c.createLinearGradient(0,0,1400,800);
+ g.addColorStop(0,dark);g.addColorStop(1,light);
+ c.fillStyle=g;c.fillRect(0,0,1400,800);
+ if(photo){
+   const scale=Math.max(1400/photo.width,800/photo.height),a=photo.width*scale,b=photo.height*scale;
+   c.drawImage(photo,(1400-a)/2,(800-b)/2,a,b);
+   const shade=bottom?c.createLinearGradient(0,0,0,800):c.createLinearGradient(0,0,1400,0);
+   shade.addColorStop(0,dark+(bottom?'25':center?'99':'ef'));
+   shade.addColorStop(.55,dark+'aa');shade.addColorStop(1,dark+(bottom?'f5':center?'99':'75'));
+   c.fillStyle=shade;c.fillRect(0,0,1400,800);
+ }else{
+   c.save();c.translate(center?1400:1290,bottom?30:150);
+   for(let i=0;i<18;i++){
+     c.beginPath();c.ellipse(0,i*12,230+i*20,330+i*17,.62,0,Math.PI*2);
+     c.strokeStyle=accent+'33';c.lineWidth=3;c.stroke();
+   }
+   c.restore();
+ }
+ const x=center?700:92,limit=1216;
+ const font=size=>{c.font=F.w+' '+size+'px '+F.f+', sans-serif'};
+ const measure=t=>c.measureText(t).width;
+ const wrap=(text,size)=>{
+   font(size);
+   let line='',out=[];
+   for(const word of text.split(/\s+/)){
+     if(line&&measure(line+' '+word)>limit){out.push(line);line=''}
+     if(line)line+=' ';
+     for(const ch of word){
+       if(measure(line+ch)>limit){out.push(line);line=''}
+       line+=ch;
+     }
+   }
+   if(line)out.push(line);
+   return out;
+ };
+ const main=title||(!sub?'제목을 입력하세요':'');
+ let size=142,lines=wrap(main,size);
+ while(size>16&&(lines.length>3||lines.length*size*1.2>(sub?360:470))){
+   size-=2;lines=wrap(main,size);
+ }
+ const fit=(t,s,max)=>{font(s);return Math.min(s,s*max/Math.max(1,measure(t)))};
+ const subSize=fit(sub,Math.min(108,size),limit);
+ const h=lines.length*size*1.2+(sub?subSize*1.25+14:0);
+ let y=bottom?718-h:(800-h+(tag?110:52))/2;
+ c.textBaseline='middle';c.textAlign=center?'center':'left';
+ if(tag){
+   font(fit(tag,43,1000));const width=measure(tag)+64;
+   rr(c,center?x-width/2:x,y-110,width,74,37);c.fillStyle=accent;c.fill();
+   c.fillStyle=dark;c.fillText(tag,center?x:x+32,y-71);
+ }else{
+   c.fillStyle=accent;c.fillRect(center?x-56:x,y-47,112,10);
+ }
+ c.save();
+ if(photo){c.shadowColor='#0009';c.shadowBlur=12;c.shadowOffsetY=3}
+ font(size);c.fillStyle='#fff';
+ for(const line of lines){c.fillText(line,x,y+size*.6,limit);y+=size*1.2}
+ if(sub){font(subSize);c.fillStyle=accent;c.fillText(sub,x,y+14+subSize*.625,limit)}
+ c.restore();
+}
+const wpOptions=[['wpMode','mode'],['wpLayout','layout'],['wpColors','color'],['wpFonts','font']];
+function wpPaint(){
+ const w=state.wp,ph=w.mode==='photo';
+ $('wpPick').hidden=!ph;
+ $('wpPick').textContent=wpPhoto?'사진 바꾸기':'사진 올리기';
+ $('wpHint').textContent=ph?'사진은 가운데를 기준으로 잘려요. 새로고침하면 다시 올려 주세요.':'워드프레스 대표 이미지 · 1400×800 px';
+ for(const [id,key] of wpOptions)segSet(id,String(w[key]));
+ wpDraw();
+}
+$('wpColors').innerHTML=wpThemes.map(([name,d,l,a],i)=>'<button data-v="'+i+'" aria-label="'+name+'" style="background:linear-gradient(135deg,'+l+' 65%,'+a+' 65%)"></button>').join('');
+$('wpFonts').innerHTML=Object.entries(FONTS).map(([k,f])=>'<button data-v="'+k+'">'+f.n+'</button>').join('');
+for(const [id,key] of wpOptions){
+ seg(id,v=>{state.wp[key]=key==='color'?Number(v):v;wpPaint();thChanged()});
+}
+for(const id of ['wpTitle','wpSub','wpTag'])$(id).oninput=e=>{state.wp[id]=e.target.value;wpDraw();thChanged()};
+async function wpUpload(file){
+ if(!file)return;
+ const n=++wpLoad,img=new Image(),url=URL.createObjectURL(file);
+ try{
+   img.src=url;await img.decode();
+   if(n!==wpLoad)return;
+   wpPhoto=img;state.wp.mode='photo';wpPaint();thChanged();
+ }catch{toast('사진을 읽을 수 없어요. 다른 사진을 골라 주세요')}
+ finally{URL.revokeObjectURL(url)}
+}
+$('wpPick').onclick=()=>$('wpFile').click();
+$('wpFile').onchange=e=>{wpUpload(e.target.files[0]);e.target.value=''};
+$('wpPanel').ondragover=e=>e.preventDefault();
+$('wpPanel').ondrop=e=>{e.preventDefault();wpUpload(e.dataTransfer.files[0])};
+addEventListener('paste',e=>{
+ if(!isWP()||state.wp.mode!=='photo'||e.target.closest?.('input,textarea,[contenteditable]'))return;
+ const file=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));
+ if(file){e.preventDefault();wpUpload(file)}
+});
+function showPanel(){
+ const wp=isWP();
+ segSet('thMode',state.th.mode);
+ $('wpPanel').hidden=$('wpHelp').hidden=!wp;
+ $('naverPanel').hidden=$('goS4').hidden=$('naverHelp').hidden=wp;
+}
+function canExport(){
+ if(!isWP())return true;
+ if(state.wp.mode==='photo'&&!wpPhoto){toast('워프용 사진을 먼저 올려 주세요');return false}
+ if(!wpWords().slice(0,2).some(Boolean)){toast('제목이나 썸네일 문구를 입력해 주세요');return false}
+ return true;
+}
 let thumbT;
 async function renderThumb(){
+  showPanel();
+  if(isWP()){
+    wpPaint();
+    const F=FONTS[state.wp.font];
+    try{await document.fonts.load(F.w+' 60px '+F.f,wpWords().join('')||'제목')}catch{}
+    if(isWP())wpDraw();
+    return;
+  }
   const th=state.th,{l1,l2,l3}=txt3();
   $('c1').textContent=`${[...(th.l1||'')].length}/8자`;$('c1').className=[...th.l1].length>8?'over':'';
   $('c2').textContent=`${[...(th.l2||'')].length}/8자`;$('c2').className=[...th.l2].length>8?'over':'';
@@ -848,12 +1005,14 @@ function copyRich(html,text){
 $('cpTitle').addEventListener('click',async()=>{if(!state.title.trim())return toast('제목을 먼저 써 주세요');if(await copyRich('',state.title.trim())){state.copied.title=true;toast('제목을 복사했어요');save();paintBoard();paintSteps()}else toast('복사가 막혀 있어요. 제목 칸에서 직접 복사해 주세요')});
 $('cpBody').addEventListener('click',async()=>{if(!state.raw.trim())return toast('본문을 먼저 붙여 넣어 주세요');render();if(await copyRich(bodyHtml(),naverText())){state.copied.body=true;toast('본문을 복사했어요. 네이버 본문에 붙여 넣어요');save();paintBoard();paintSteps()}else toast('복사가 막혀 있어요')});
 $('cpThumb').addEventListener('click',async()=>{
+  if(!canExport())return;
   await renderThumb();
-  try{const blob=await new Promise(r=>$('big').toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);state.copied.thumb=true;toast('썸네일을 복사했어요');save();paintBoard();paintSteps()}
+  try{const blob=await new Promise(r=>$(isWP()?'wpCanvas':'big').toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);state.copied.thumb=true;toast('썸네일을 복사했어요');save();paintBoard();paintSteps()}
   catch(e){toast('그림 복사가 막혀 있어요. 그림 내려받기를 눌러 주세요')}
 });
 $('saveImg').addEventListener('click',async()=>{
-  await renderThumb();const blob=await new Promise(r=>$('big').toBlob(r,'image/png'));const name=`썸네일_${(tkw()||'글').replace(/[^\p{L}\p{N}]+/gu,'_')}.png`;
+  if(!canExport())return;
+  await renderThumb();const blob=await new Promise(r=>$(isWP()?'wpCanvas':'big').toBlob(r,'image/png'));const name=(isWP()?'워프_1400x800_':'')+`썸네일_${(tkw()||'글').replace(/[^\p{L}\p{N}]+/gu,'_')}.png`;
   try{const dl=window.claude?.use?await window.claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:blob});return}}catch(e){if(e&&e.name!=='TypeError')return toast('저장을 취소했어요')}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
 });
@@ -903,12 +1062,12 @@ function segSet(id,v){$(id).querySelectorAll('button').forEach(b=>b.setAttribute
 function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);segSet(id,b.dataset.v)}})}
 seg('typeSeg',v=>{state.type=v;renderTitle();save();render();paintSteps()});
 seg('modeSeg',v=>{state.mode=v;save();render()});
-seg('thMode',v=>{state.th.mode=v;thChanged()});
+seg('thMode',v=>{state.th.mode=v;showPanel();if(isWP())wpPaint();else paintPicks();thChanged()});
 seg('grpSeg',v=>{state.th.group=v;const k=GROUPS[v][0],d=cardDefaults(k,0);Object.assign(state.th,{layout:k,font:d.font,color:d.color});thChanged()});
 let rT;
 $('raw').addEventListener('input',e=>{state.raw=e.target.value;state.copied.body=false;clearTimeout(rT);rT=setTimeout(()=>{save();render();paintSteps();paintBoard()},150)});
 $('mine').addEventListener('input',e=>{const ls=e.target.value.split('\n');if(ls.length>4){e.target.value=ls.slice(0,4).join('\n')}state.mine=e.target.value;state.copied.body=false;save();render();paintBoard()});
-$('title').addEventListener('input',e=>{state.title=e.target.value;state.copied.title=false;save();renderTitle();paintSteps();paintBoard();if(!state.th.l1.trim())thumbLater()});
+$('title').addEventListener('input',e=>{state.title=e.target.value;state.copied.title=false;save();renderTitle();paintSteps();paintBoard();if(isWP()||!state.th.l1.trim())thumbLater()});
 $('width').addEventListener('input',e=>{state.width=+e.target.value;$('widthV').textContent=state.width;save();render()});
 $('wrapOn').addEventListener('change',e=>{state.wrap=e.target.checked;save();render()});
 $('reflowOn').addEventListener('change',e=>{state.reflow=e.target.checked;save();render()});
@@ -921,7 +1080,7 @@ $('clearBtn').addEventListener('click',()=>{state.raw='';state.emph={};state.mar
 $('newBtn').addEventListener('click',()=>{
   if(state.raw.trim()&&!$('newBtn').dataset.sure){$('newBtn').dataset.sure='1';$('newBtn').textContent='한 번 더 누르면 비워요';setTimeout(()=>{delete $('newBtn').dataset.sure;$('newBtn').textContent='새 글'},2500);return}
   delete $('newBtn').dataset.sure;$('newBtn').textContent='새 글';
-  const keep={width:state.width,wrap:state.wrap,type:state.type};state=Object.assign(blank(),keep);PHOTO=null;save();fill();toast('새 글을 시작해요');
+  const keep={width:state.width,wrap:state.wrap,type:state.type};state=Object.assign(blank(),keep);PHOTO=null;wpPhoto=null;wpLoad++;save();fill();toast('새 글을 시작해요');
 });
 const SAMPLE=`# 연말정산 2026 달라진 점, 놓치기 쉬운 공제 정리
 
@@ -955,6 +1114,7 @@ const SAMPLE=`# 연말정산 2026 달라진 점, 놓치기 쉬운 공제 정리
 $('sampleBtn').addEventListener('click',()=>{state.raw=SAMPLE;state.emph={};state.marks={};state.title='';fill();toast('예시 글을 넣었어요 (지어낸 연습용 글이에요)')});
 
 function fill(){
+  for(const id of ['wpTitle','wpSub','wpTag'])$(id).value=state.wp[id];
   $('raw').value=state.raw;$('mine').value=state.mine;$('title').value=state.title;
   ['l1','l2','l3','p1','p2','pw'].forEach(id=>$(id).value=state.th[id]||'');
   $('width').value=state.width;$('widthV').textContent=state.width;$('wrapOn').checked=state.wrap;$('natOn').checked=state.natural;$('reflowOn').checked=state.reflow;$('chunk').value=String(state.chunk);$('spacing').value=state.spacing;$('autoNum').checked=state.autoNum;$('nativeSel').value=state.native?'1':'0';

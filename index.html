@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>블로그 대시보드</title>
 <meta name="claude:search" content="블로그 수익과 방문자를 날짜별로 보는 개인 대시보드입니다. 애드센스·애드포스트 수익과 블로그별 방문자를 카드와 막대 그래프, 월별 표로 보여 주고, 애드센스 경고·무효 트래픽 의심·네이버 누락을 신호등으로 알려 줍니다. 아이디어 창고에서 새 시도를 카드로 모아 둡니다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
@@ -41,7 +41,36 @@ header nav [aria-current=page]{background:var(--field);color:var(--ink)}
 main{max-width:1240px;margin:auto;padding:20px}
 @media(max-width:700px){main{padding:12px}header .in{padding:8px 12px}header h1{font-size:17px;width:100%}header nav{order:3;width:100%}header nav a,header nav button{padding:8px 10px;font-size:14.5px}.kpi{padding:14px}}
 </style>
+<style>
+.mobileOnly{display:none}
+@media(max-width:700px){
+ html{scroll-padding:68px 0 100px}
+ header .in{padding:6px 14px;flex-wrap:nowrap;gap:9px}
+ header h1{width:auto;flex:1;letter-spacing:-.6px;font-size:18px}
+ header #nav,header #who,header #logoutBtn{display:none}
+ .mobileOnly{display:flex}
+ .mobileOnly svg,#moreSheet svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+ .brandMark{background:var(--goodbg);color:var(--acc-ink);padding:5px;border-radius:10px}
+ #openMore,#closeMore{width:44px;height:44px;align-items:center;justify-content:center;border-radius:12px}
+ #mobileNav{position:fixed;z-index:10;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 20px #10283b08;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ #mobileNav button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-height:55px;color:var(--mute);font-size:12px;letter-spacing:-.4px;font-weight:600;white-space:nowrap;padding:0}
+ #mobileNav span{padding:3px 13px;border-radius:18px;display:flex}
+ #mobileNav [aria-current=page],#mobileNav [aria-expanded=true]{color:var(--acc-ink);font-weight:800}
+ #mobileNav [aria-current=page] span,#mobileNav [aria-expanded=true] span{background:var(--goodbg)}
+ main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ body:has(#moreSheet[open]){overflow:hidden}
+}
+#moreSheet{border:0;background:var(--card);color:var(--ink);width:100%;max-width:540px;max-height:85dvh;margin:auto auto 0;padding:14px 20px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+#moreSheet::backdrop{background:#0c192c66}
+#moreSheet .sheetTitle,#moreSheet a,#moreSheet button{display:flex;align-items:center;gap:14px}
+#moreSheet .sheetTitle{justify-content:space-between;font-size:19px}
+#moreSheet a,#moreSheet [data-tab]{padding:14px 6px;text-decoration:none;color:var(--ink);font-size:16px;font-weight:650;width:100%}
+#moreSheet [data-tab] svg,#moreSheet a svg{color:var(--acc-ink)}
+#moreSheet .userRow{border-top:1px solid var(--line);padding-top:16px;margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px;overflow-wrap:anywhere}
+#moreSheet .btn{flex:none}
+</style>
 <header><div class="in">
+  <span class="mobileOnly brandMark" data-icon="brand"></span>
   <h1>블로그 대시보드</h1>
   <nav id="nav">
     <button data-tab="money" aria-current="page">수익</button>
@@ -53,7 +82,21 @@ main{max-width:1240px;margin:auto;padding:20px}
   </nav>
   <span id="who" class="mute"></span>
   <button class="btn" id="logoutBtn" hidden>로그아웃</button>
+  <button class="mobileOnly" id="openMore" data-icon="menu" aria-label="메뉴 열기" aria-controls="moreSheet" aria-haspopup="dialog" hidden></button>
 </div></header>
+<nav class="mobileOnly" id="mobileNav" aria-label="주요 메뉴" hidden>
+ <button data-tab="money"><span data-icon="money"></span>수익</button>
+ <button data-tab="posts"><span data-icon="posts"></span>글 성과</button>
+ <button data-tab="cal"><span data-icon="cal"></span>발행 달력</button>
+ <button data-tab="ideas"><span data-icon="ideas"></span>아이디어</button>
+ <button id="bottomMore" aria-controls="moreSheet" aria-haspopup="dialog"><span data-icon="more"></span>더보기</button>
+</nav>
+<dialog id="moreSheet" aria-labelledby="moreTitle">
+ <div class="sheetTitle"><strong id="moreTitle">더보기</strong><button id="closeMore" data-icon="close" aria-label="닫기"></button></div>
+ <button data-tab="health" data-icon="account">계정 관리</button>
+ <a href="editor.html" data-icon="edit">글 편집기 ↗</a>
+ <div class="userRow" hidden id="mobileUser"><span id="mobileEmail" class="mute"></span><button class="btn" id="mobileLogout">로그아웃</button></div>
+</dialog>
 <div class="trial" id="trialBar" hidden>체험 모드예요. 아래 숫자는 모두 지어낸 예시이고, 적은 아이디어는 이 브라우저에만 저장돼요. 연결 설정은 안내서 3단계를 보세요.</div>
 
 <style>
@@ -111,7 +154,15 @@ th{color:var(--mute);font-weight:600;font-size:13.5px}
 .report li{font-size:15.5px;line-height:1.55;padding-left:18px;position:relative}
 .report li::before{content:"";position:absolute;left:2px;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--line)}
 .report li.good::before{background:var(--good)}.report li.warn::before{background:var(--warn)}.report li.bad::before{background:var(--bad)}.report li.todo::before{background:var(--c1);border-radius:2px}
-.report b{font-variant-numeric:tabular-nums}
+.report b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:700px){
+ .report{padding:17px 16px;word-break:keep-all;overflow-wrap:anywhere}
+ .report h2{font-size:18px;letter-spacing:-.5px}
+ .report .rh .btn{font-size:14px;padding:8px 11px}
+ .report li{padding-left:14px;font-size:15px;line-height:1.65}
+ .report li::before{width:6px;height:6px}
+ .report .lead{font-size:17px}
+}
 .report .up{color:var(--good);font-weight:700}.report .down{color:var(--bad);font-weight:700}
 </style>
 <style>
@@ -223,10 +274,10 @@ th{color:var(--mute);font-weight:600;font-size:13.5px}
     <p class="sub" id="anSub"></p>
     <div class="two">
       <div><div class="subh">페이지뷰</div><svg class="chart sm" id="anPv" role="img" aria-label="날짜별 페이지뷰"></svg></div>
-      <div><div class="subh">수익 (원)</div><svg class="chart sm" id="anRev" role="img" aria-label="날짜별 수익"></svg></div>
+      <div><div class="subh">수익 (USD)</div><svg class="chart sm" id="anRev" role="img" aria-label="날짜별 수익"></svg></div>
       <div><div class="subh">게재율 (%)</div><svg class="chart sm" id="anCov" role="img" aria-label="날짜별 게재율"></svg></div>
       <div><div class="subh">클릭률 (%)</div><svg class="chart sm" id="anCtr" role="img" aria-label="날짜별 클릭률"></svg></div>
-      <div><div class="subh">1,000뷰당 수익 (원)</div><svg class="chart sm" id="anRpm" role="img" aria-label="날짜별 1,000뷰당 수익"></svg></div>
+      <div><div class="subh">1,000뷰당 수익 (USD)</div><svg class="chart sm" id="anRpm" role="img" aria-label="날짜별 1,000뷰당 수익"></svg></div>
       <div><div class="subh">광고 형식별</div><div class="scroll"><table id="fmtTable"></table></div></div>
     </div>
     <p class="mute" style="font-size:13.5px;margin:10px 0 0">게재율 = 광고 요청 중 실제로 광고가 채워진 비율이에요. 갑자기 떨어지면 광고 게재 제한을 의심해요.</p>
@@ -267,7 +318,7 @@ th{color:var(--mute);font-weight:600;font-size:13.5px}
   <div class="card">
     <div class="toprow" style="margin-bottom:8px"><h2 style="font-size:19px">효자 글 순위</h2>
       <div class="minis"><div class="seg" id="pFilter"></div><div class="seg" id="pSort"><button data-s="revenue">수익순</button><button data-s="views">조회수순</button><button data-s="ad_clicks">광고 클릭순</button><button data-s="impressions">구글 노출순</button></div></div></div>
-    <p class="sub">워드프레스는 수익까지, 네이버는 조회수까지 보여요. 네이버 글별 조회수는 실험 기능이에요.</p>
+    <p class="sub"><span id="postRate"></span> · 워드프레스는 수익까지, 네이버는 조회수까지 보여요. 네이버 글별 조회수는 실험 기능이에요.</p>
     <div class="scroll"><table id="postTable"></table></div>
   </div>
   <div class="two">
@@ -339,6 +390,31 @@ const SB_KEY = 'sb_publishable_pFbDi3k2firxsVjOypmQ_A_ilUHl3Eu';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const fxKey='dash.usdkrw';
+let fx={date:'2026-12-18',rate:1345.05},savedRate=true;
+const validFx=x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&Number.isFinite(x.rate)&&x.rate>0;
+try{
+ const old=JSON.parse(localStorage.getItem(fxKey));
+ if(validFx(old)&&old.date>=fx.date)fx=old;
+}catch{}
+const dollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+const usd=n=>n==null||!Number.isFinite(+n)?'–':dollars.format(n/fx.rate);
+const fxText=()=> '애드센스 환산 · $1 = ₩'+fx.rate.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:4})+' ('+fx.date+(savedRate?' 저장값':' 기준')+')';
+async function updateRate(){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),5500);
+ try{
+  const res=await fetch('https://api.frankfurter.dev/v1/latest?base=USD&symbols=KRW',{signal:ctrl.signal,credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!res.ok)return;
+  const data=await res.json(),next={date:data.date,rate:data.rates?.KRW};
+  if(data.base!=='USD'||!validFx(next)||next.date<fx.date)return;
+  fx=next;savedRate=false;
+  try{localStorage.setItem(fxKey,JSON.stringify(fx))}catch{}
+  if(TAB==='money')renderMoney();
+  if(TAB==='posts')renderPosts();
+  if(TAB==='health')renderAnalysis();
+ }catch{}finally{clearTimeout(timer)}
+}
 const won=n=>(n==null||isNaN(n))?'–':'₩'+Math.round(n).toLocaleString('ko-KR');
 const num=n=>(n==null||isNaN(n))?'–':Math.round(n).toLocaleString('ko-KR');
 const pad=n=>String(n).padStart(2,'0');
@@ -485,7 +561,7 @@ function renderMoney(){
   const yv=rev(yest),dby=rev(addDays(yest,-1));ledIndex();
   const lIn=days.reduce((a,d)=>a+lin(d),0),lOut=days.reduce((a,d)=>a+lout(d),0),nt=tot+lIn-lOut,pnt=ptot+prev.reduce((a,d)=>a+lin(d)-lout(d),0);
   $('kpis').innerHTML=[
-    ['기간 광고 수익',won(tot),`애드센스 ${won(ads)} · 애드포스트 ${won(ap)}`],
+    ['기간 광고 수익',won(tot),`애드센스 ${usd(ads)} · 애드포스트 ${won(ap)}`],
     ['기간 순수익',won(nt),(lIn||lOut)?`기타 수입 ${won(lIn)} · 지출 ${won(lOut)}`:chg(nt,pnt)],
     ['어제 수익',won(yv),chg(yv,dby).replace('앞 기간보다','그제보다')],
     ['기간 방문자',num(vis),chg(vis,pvis)]
@@ -513,7 +589,7 @@ function drawRev(days){
   days.forEach((d,i)=>{const a=val('adsense','earnings',d)||0,p=val('adpost','earnings',d)||0,x=g.L+i*bw+bw*.15,w=Math.max(1,bw*.7),y0=g.H-g.B;
     s+=`<g data-d="${d}"><rect x="${g.L+i*bw}" y="${g.T}" width="${bw}" height="${g.H-g.T-g.B}" fill="transparent"/><rect x="${x}" y="${y0-h(a)}" width="${w}" height="${h(a)}" fill="var(--c1)" rx="1.5"/><rect x="${x}" y="${y0-h(a)-h(p)}" width="${w}" height="${h(p)}" fill="var(--c2)" rx="1.5"/></g>`});
   s+=xlabels(g,days,i=>g.L+i*bw+bw/2);svg.innerHTML=s;
-  tipOn(svg,d=>`${d}<br>애드센스 ${won(val('adsense','earnings',d))}<br>애드포스트 ${won(val('adpost','earnings',d))}<br><b>합계 ${won(rev(d))}</b>`);
+  tipOn(svg,d=>`${d}<br>애드센스 ${usd(val('adsense','earnings',d))}<br>애드포스트 ${won(val('adpost','earnings',d))}<br><b>합계 ${won(rev(d))}</b>`);
 }
 function drawVis(days){
   const svg=$('visChart'),g=svgBase(svg),all=CH.flatMap(c=>days.map(d=>val(c.source,'visitors',d)||0)),max=axisMax(Math.max(...all,1)),bw=(g.W-g.L-g.R)/days.length,x=i=>g.L+i*bw+bw/2,y=v=>g.H-g.B-(g.H-g.T-g.B)*v/max;
@@ -553,12 +629,12 @@ function renderMonths(){
     if(!ads&&!ap&&!v&&!li&&!lo)continue;rows.push({m:`${a.getFullYear()}.${pad(a.getMonth()+1)}`,ads,ap,t:ads+ap,v,n:days.length,li,lo})}
   rows.forEach((r,i)=>{const p=rows[i+1];r.c=p&&p.t?((r.t/p.t-1)*100):null});
   $('monthTable').innerHTML='<thead><tr><th>달</th><th>애드센스</th><th>애드포스트</th><th>광고 합계</th><th>전달 대비</th><th>기타 수입</th><th>지출</th><th>순수익</th><th>방문자</th></tr></thead><tbody>'+
-    rows.map(r=>`<tr><td>${r.m}${r.n<28&&r===rows[0]?' <span class="mute">(진행 중)</span>':''}</td><td>${won(r.ads)}</td><td>${won(r.ap)}</td><td><b>${won(r.t)}</b></td><td style="color:${r.c==null?'var(--mute)':r.c>=0?'var(--good)':'var(--bad)'}">${r.c==null?'–':(r.c>=0?'+':'')+r.c.toFixed(0)+'%'}</td><td class="led-in">${r.li?won(r.li):'–'}</td><td class="led-out">${r.lo?won(r.lo):'–'}</td><td><b>${won(r.t+r.li-r.lo)}</b></td><td>${num(r.v)}</td></tr>`).join('')+'</tbody>';
+    rows.map(r=>`<tr><td>${r.m}${r.n<28&&r===rows[0]?' <span class="mute">(진행 중)</span>':''}</td><td>${usd(r.ads)}</td><td>${won(r.ap)}</td><td><b>${won(r.t)}</b></td><td style="color:${r.c==null?'var(--mute)':r.c>=0?'var(--good)':'var(--bad)'}">${r.c==null?'–':(r.c>=0?'+':'')+r.c.toFixed(0)+'%'}</td><td class="led-in">${r.li?won(r.li):'–'}</td><td class="led-out">${r.lo?won(r.lo):'–'}</td><td><b>${won(r.t+r.li-r.lo)}</b></td><td>${num(r.v)}</td></tr>`).join('')+'</tbody>';
 }
 function renderDays(days){
   $('dayTableSub').textContent=`${days.length}일 · 최근 날짜가 위에 있어요.`;
   $('dayTable').innerHTML='<thead><tr><th>날짜</th><th>애드센스</th><th>애드포스트</th><th>합계</th>'+CH.map(c=>`<th>${esc(c.name)}</th>`).join('')+'</tr></thead><tbody>'+
-    days.slice().reverse().map(d=>`<tr><td>${d.slice(5).replace('-','/')} (${'일월화수목금토'[parse(d).getDay()]})</td><td>${won(val('adsense','earnings',d))}</td><td>${won(val('adpost','earnings',d))}</td><td><b>${won(rev(d))}</b></td>`+CH.map(c=>`<td>${num(val(c.source,'visitors',d))}</td>`).join('')+'</tr>').join('')+'</tbody>';
+    days.slice().reverse().map(d=>`<tr><td>${d.slice(5).replace('-','/')} (${'일월화수목금토'[parse(d).getDay()]})</td><td>${usd(val('adsense','earnings',d))}</td><td>${won(val('adpost','earnings',d))}</td><td><b>${won(rev(d))}</b></td>`+CH.map(c=>`<td>${num(val(c.source,'visitors',d))}</td>`).join('')+'</tr>').join('')+'</tbody>';
 }
 $('goalEdit').addEventListener('click',()=>{
   const card=$('goalCard');if(card.querySelector('form'))return;
@@ -575,6 +651,7 @@ const chName=c=>c==='wp'?(CH.find(x=>x.source==='ga4')?.name||'워드프레스')
 const pct2=(a,b)=>b?(a/b*100).toFixed(1)+'%':'–';
 function postLink(r){const u=r.url||(r.channel.startsWith('naver:')&&/^\d+$/.test(r.post_key)?`https://blog.naver.com/${r.channel.slice(6)}/${r.post_key}`:'');return u&&/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title||r.post_key)}</a>`:esc(r.title||r.post_key)}
 async function renderPosts(){
+  $('postRate').textContent=fxText();
   const days=range(),a=days[0],b=days[days.length-1];$('postsTitle').textContent=`글 성과 · ${rangeLabel(days)}`;
   const F=H.features||{};const notes=[];
   if(!TRIAL&&F.ga4_adsense===false)notes.push('<b>워드프레스 글별 광고 클릭·수익이 아직 없어요.</b> 애드센스와 구글 애널리틱스를 연결하면 그날부터 쌓여요 (안내서 4-4단계).');
@@ -589,7 +666,7 @@ async function renderPosts(){
   rows.sort((x,y)=>(y[PSORT]||0)-(x[PSORT]||0)||(y.views||0)-(x.views||0));
   const top=rows.slice(0,30);
   $('postTable').innerHTML=top.length?'<thead><tr><th>#</th><th style="text-align:left">글</th><th>조회수</th><th>광고 클릭</th><th>수익</th><th>1,000뷰당</th><th>구글 노출</th><th>검색 클릭률</th></tr></thead><tbody>'+
-    top.map((r,i)=>`<tr><td>${i+1}</td><td class="ttl"><span class="ch">${esc(chName(r.channel))}</span>${postLink(r)}</td><td>${num(r.views)}</td><td>${r.channel==='wp'&&r.ad_clicks!=null?num(r.ad_clicks):'–'}</td><td>${r.channel==='wp'&&r.revenue!=null?won(r.revenue):'–'}</td><td>${r.channel==='wp'&&r.revenue&&r.views?won(r.revenue/r.views*1000):'–'}</td><td>${r.impressions?num(r.impressions):'–'}</td><td>${r.impressions?pct2(r.sc_clicks,r.impressions):'–'}</td></tr>`).join('')+'</tbody>'
+    top.map((r,i)=>`<tr><td>${i+1}</td><td class="ttl"><span class="ch">${esc(chName(r.channel))}</span>${postLink(r)}</td><td>${num(r.views)}</td><td>${r.channel==='wp'&&r.ad_clicks!=null?num(r.ad_clicks):'–'}</td><td>${r.channel==='wp'&&r.revenue!=null?usd(r.revenue):'–'}</td><td>${r.channel==='wp'&&r.revenue&&r.views?usd(r.revenue/r.views*1000):'–'}</td><td>${r.impressions?num(r.impressions):'–'}</td><td>${r.impressions?pct2(r.sc_clicks,r.impressions):'–'}</td></tr>`).join('')+'</tbody>'
     :'<tbody><tr><td class="mute">이 기간에 글별 기록이 없어요.</td></tr></tbody>';
   // 다시 손볼 글
   const [r1,r0,r28]=await Promise.all([getSummary(addDays(yest,-13),yest),getSummary(addDays(yest,-41),addDays(yest,-14)),getSummary(addDays(today,-30),addDays(today,-3))]);
@@ -687,10 +764,10 @@ function renderReport(){
   const mood=pAvg==null?'':pAvg>=20?'평소보다 잘 나온 하루였어요.':pAvg<=-20?'평소보다 낮은 하루였어요.':'평소와 비슷한 하루였어요.';
   const lead=`어제 수익은 <b>${won(y)}</b>, ${mood}`;
   const sum=[];
-  sum.push({c:'',t:`애드센스 <b>${won(ya)}</b> · 애드포스트 <b>${won(yp)}</b> — 그제보다 ${chgTxt(pct(y,dby))||'–'}, 지난 2주 평균(${won(avgRev)})보다 ${chgTxt(pAvg)||'–'}`});
+  sum.push({c:'',t:`애드센스 <b>${usd(ya)}</b> · 애드포스트 <b>${won(yp)}</b> — 전체 수익은 그제보다 ${chgTxt(pct(y,dby))||'–'}, 지난 2주 평균(${won(avgRev)})보다 ${chgTxt(pAvg)||'–'}`});
   if(nd)sum.push({c:'',t:`이번 달 ${nd}일 동안 <b>${won(mt)}</b>${lm?` — 지난달 같은 기간(${won(lm)})보다 ${chgTxt(pct(mt,lm))}`:''}. 이 속도면 이번 달 약 <b>${won(proj)}</b>`});
   const rpmY=val('adsense','rpm',yest),rpmA=avg('adsense','rpm',base);
-  if(rpmY!=null&&rpmA){const p=pct(rpmY,rpmA);sum.push({c:p<=-30?'warn':'',t:`애드센스 1,000뷰당 수익(RPM) <b>${won(rpmY)}</b> — 평소(${won(rpmA)}) ${chgTxt(p)}`})}
+  if(rpmY!=null&&rpmA){const p=pct(rpmY,rpmA);sum.push({c:p<=-30?'warn':'',t:`애드센스 1,000뷰당 수익(RPM) <b>${usd(rpmY)}</b> — 평소(${usd(rpmA)}) ${chgTxt(p)}`})}
   // 방문자
   const vis=[];const todo=[];const warn=[];
   const b7=[];for(let i=2;i<=8;i++)b7.push(addDays(today,-i));
@@ -711,7 +788,7 @@ function renderReport(){
   if(goal&&proj>=goal)sum.push({c:'good',t:`이 속도면 이번 달 목표(${won(goal)})를 넘겨요.`});
   if(!todo.length)todo.push('특별히 손볼 곳은 없어요. 오늘 쓸 글 목표대로 꾸준히 가면 돼요.');
   const L=(t,arr)=>arr.length?`<h3>${t}</h3><ul>${arr.map(x=>`<li class="${x.c||''}">${x.t}</li>`).join('')}</ul>`:'';
-  el.innerHTML=`<div class="rh"><h2>오늘의 수익 보고서</h2><button class="btn" id="repCopy">글로 복사</button></div><p class="mute" style="margin:2px 0 0;font-size:13.5px">${label} 기준 · 모은 숫자로 자동 작성</p>
+  el.innerHTML=`<div class="rh"><h2>오늘의 수익 보고서</h2><button class="btn" id="repCopy">글로 복사</button></div><p class="mute" style="margin:2px 0 0;font-size:13.5px">${label} 기준 · <span style="display:inline-block">${fxText()}</span></p>
     <p class="lead">${lead}</p>${L('수익',sum)}${L('방문자',vis)}${L('주의할 점',warn)}${L('오늘 해 볼 일',todo.slice(0,3).map(t=>({c:'todo',t})))}`;
   const tmp=document.createElement('div');tmp.innerHTML=el.innerHTML;tmp.querySelector('#repCopy')?.remove();
   REPORT_TEXT=[...tmp.querySelectorAll('h2,p,h3,li')].map(n=>(n.tagName==='LI'?'· ':n.tagName==='H3'?'\n[':'')+n.textContent.trim()+(n.tagName==='H3'?']':'')).join('\n');
@@ -768,16 +845,16 @@ function renderAnalysis(){
   $('itSub').textContent=`어제(${yest.slice(5).replace('-','/')})까지의 숫자로 3일 평균을 1주 전·앞 7일과 비교해요 · 매일 아침 자동 갱신`;
   $('itTiles').innerHTML=it.tiles.map(([a,b,c])=>`<div class="kpi"><small>${a}</small><b>${b}</b><span>${c}</span></div>`).join('');
   $('itList').innerHTML=(it.out.length?it.out:[{lv:it.lv,t:it.msg}]).map(o=>`<div class="item"><span class="dot ${o.lv}"></span>${esc(o.t)}</div>`).join('');
-  const days=range(),src=ACC;$('anSub').textContent=`${opts.find(o=>o.source===src)?.name||''} · ${rangeLabel(days)} · 페이지뷰 ${num(sum(src,'pageviews',days))} · 수익 ${won(sum(src,'earnings',days))}`;
+  const days=range(),src=ACC;$('anSub').textContent=`${opts.find(o=>o.source===src)?.name||''} · ${rangeLabel(days)} · 페이지뷰 ${num(sum(src,'pageviews',days))} · 수익 ${usd(sum(src,'earnings',days))} · ${fxText()}`;
   barChart($('anPv'),days,d=>val(src,'pageviews',d),'var(--c1)',short);
-  barChart($('anRev'),days,d=>val(src,'earnings',d),'var(--c2)',short);
+  barChart($('anRev'),days,d=>val(src,'earnings',d),'var(--c2)',usd);
   const cov=d=>{const r=val(src,'requests',d);return r?val(src,'matched',d)/r*100:val(src,'coverage',d)??null};
   lineChart($('anCov'),days,cov,'var(--c3)',v=>Math.round(v)+'%',Math.max(0,Math.floor(Math.min(...days.map(cov).filter(v=>v!=null),60)/10)*10-10));
   lineChart($('anCtr'),days,d=>{const p=val(src,'pageviews',d);return p?(val(src,'clicks',d)||0)/p*100:null},'var(--c4)',v=>v.toFixed(1)+'%');
-  lineChart($('anRpm'),days,d=>{const p=val(src,'pageviews',d);return p?(val(src,'earnings',d)||0)/p*1000:null},'var(--c5)',short);
+  lineChart($('anRpm'),days,d=>{const p=val(src,'pageviews',d);return p?(val(src,'earnings',d)||0)/p*1000:null},'var(--c5)',usd);
   const sl=fmtSlugs(src);const nm=s=>H.adsense_formats?.names?.[s]||s;const kn={vignette:'전면광고',anchor:'앵커 광고',display:'디스플레이',in_article:'콘텐츠 내 광고',in_feed:'인피드',multiplex:'멀티플렉스',matched_content:'멀티플렉스'};
   const fr=sl.map(s=>({s,e:fmtSum(src,s,'earnings',days),i:fmtSum(src,s,'impressions',days),c:fmtSum(src,s,'clicks',days)})).sort((a,b)=>b.e-a.e);
-  $('fmtTable').innerHTML=fr.length?'<thead><tr><th>형식</th><th>수익</th><th>노출</th><th>클릭</th><th>클릭률</th></tr></thead><tbody>'+fr.map(r=>`<tr><td>${esc(kn[r.s]||nm(r.s))}${isVig(r.s)?' <span class="ch">전면</span>':''}</td><td>${won(r.e)}</td><td>${num(r.i)}</td><td>${num(r.c)}</td><td>${r.i?(r.c/r.i*100).toFixed(2)+'%':'–'}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="mute">광고 형식별 숫자가 아직 없어요.</td></tr></tbody>';
+  $('fmtTable').innerHTML=fr.length?'<thead><tr><th>형식</th><th>수익</th><th>노출</th><th>클릭</th><th>클릭률</th></tr></thead><tbody>'+fr.map(r=>`<tr><td>${esc(kn[r.s]||nm(r.s))}${isVig(r.s)?' <span class="ch">전면</span>':''}</td><td>${usd(r.e)}</td><td>${num(r.i)}</td><td>${num(r.c)}</td><td>${r.i?(r.c/r.i*100).toFixed(2)+'%':'–'}</td></tr>`).join('')+'</tbody>':'<tbody><tr><td class="mute">광고 형식별 숫자가 아직 없어요.</td></tr></tbody>';
 }
 $('accSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-acc]');if(b){ACC=b.dataset.acc;renderAnalysis()}});
 function naverStatus(c){
@@ -860,7 +937,39 @@ $('board').addEventListener('drop',async e=>{
 /* ---------- 탭 · 시작 ---------- */
 let TAB='money';
 const TABS=['money','posts','cal','health','ideas'];
-function showTab(t){TAB=t;TABS.forEach(k=>$('tab-'+k).hidden=k!==t);$('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
+
+const mobileIcons={
+ brand:'M4 19V12M11 19V8M18 19V4M3 19h2M10 19h2M17 19h2',
+ menu:'M3 6h18M3 12h18M3 18h18',close:'M6 6l12 12M18 6L6 18',
+ money:'M20 8V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h16v10H5a3 3 0 0 1-3-3V7M21 13h-5a2 2 0 0 0 0 4h5',
+ posts:'M4 4v16h17M8 15v-4m5 4V5m5 10V8',
+ cal:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4M17 3v4M3 10h18M8 15h2M14 15h2',
+ ideas:'M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4',
+ more:'M5 12h.1M12 12h.1M19 12h.1',
+ account:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',
+ edit:'M13 5H5a2 2 0 0 0-2 2v12q0 2 2 2h12q2 0 2-2v-7M18 3l3 3-10 10-4 1 1-4Z'
+};
+document.querySelectorAll('[data-icon]').forEach(el=>{
+ const k=el.dataset.icon;
+ el.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24"><path stroke-width="'+(k==='more'?4:k==='brand'?3:1.85)+'" d="'+mobileIcons[k]+'"/></svg>');
+});
+const sheet=$('moreSheet'),smallScreen=matchMedia('(max-width:700px)');
+function toggleMenu(active){
+ for(const id of ['openMore','bottomMore'])$(id).setAttribute('aria-expanded',String(active));
+}
+for(const id of ['openMore','bottomMore'])$(id).onclick=()=>{sheet.showModal();toggleMenu(true)};
+sheet.onclose=()=>toggleMenu(false);
+$('closeMore').onclick=()=>sheet.close();
+sheet.onclick=e=>{if(e.target===sheet&&e.clientY<sheet.getBoundingClientRect().top)sheet.close()};
+smallScreen.onchange=()=>{if(!smallScreen.matches)sheet.close()};
+$('mobileLogout').onclick=()=>{sheet.close();$('logoutBtn').click()};
+for(const root of [$('mobileNav'),sheet])root.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-tab]');
+ if(btn){sheet.close();showTab(btn.dataset.tab);window.scrollTo(0,0)}
+});
+function showTab(t){
+ $('mobileNav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',(b.dataset.tab||'health')===t?'page':'false'));
+TAB=t;TABS.forEach(k=>$('tab-'+k).hidden=k!==t);$('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
   if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
   if(t==='money')renderMoney();if(t==='posts')renderPosts();if(t==='cal')renderCal();if(t==='health')renderHealth();if(t==='ideas')renderIdeas()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)showTab(b.dataset.tab)});
@@ -870,7 +979,10 @@ function alertBar(m){const d=$('trialBar');d.hidden=false;d.textContent=m;d.styl
 
 function start(){
   $('login').hidden=true;['money','posts','cal','health','ideas'].forEach(k=>$('tab-'+k).hidden=true);$('nav').hidden=false;
-  CH=channels();
+  $('openMore').hidden=$('mobileNav').hidden=false;
+  $('mobileUser').hidden=$('logoutBtn').hidden;
+  $('mobileEmail').textContent=$('who').textContent;
+  CH=channels();updateRate();
   try{const v=JSON.parse(localStorage.getItem('dash.period')||'null');if(v&&v.P){P=v.P;CA=v.CA||'';CB=v.CB||''}}catch(_){}paintPbars();
   const t=location.hash.slice(1);showTab(TABS.includes(t)?t:'money');
 }
