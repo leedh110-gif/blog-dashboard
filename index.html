@@ -1288,7 +1288,7 @@ function loadHomePosts(){
   const [latest,older,terms]=results.map(x=>x.value||[]);
   const key=r=>JSON.stringify([r.channel,r.post_key]);
   const before=new Map(older.filter(r=>r.views>0).map(r=>[key(r),r.views]));
-  const top=latest.filter(r=>r.views>0).sort((a,b)=>b.views-a.views);
+  const top=latest.filter(r=>r.views>0&&(r.channel!=='wp'||(r.post_key&&r.post_key!=='/'&&!/^\/(category|tag|author|page|wp-admin|wp-content|feed|search)(\/|$)/.test(r.post_key)))).sort((a,b)=>b.views-a.views);
   const rising=top.filter(r=>before.has(key(r))&&before.get(key(r))<r.views).map(r=>({...r,prev:before.get(key(r)),delta:(r.views/before.get(key(r))-1)*100})).sort((a,b)=>b.delta-a.delta||b.views-a.views);
   const rate=r=>r.delta<0.1?'0.1% 미만':'+'+Number(r.delta.toFixed(1))+'%';
   function cards(list,rise){
@@ -1301,11 +1301,12 @@ function loadHomePosts(){
   const search=terms.filter(t=>t.query&&t.impressions>0).sort((a,b)=>b.clicks-a.clicks||b.impressions-a.impressions);
   const addSearch=t=>suggestions.push(['구글 검색어','“'+t.query+'” 질문에 한눈에 답하는 글','최근 7일 구글 검색 노출 '+num(t.impressions)+'회, 클릭 '+num(t.clicks)+'회예요. '+(t.clicks?'검색한 사람이 다음으로 궁금해할 내용을 문답으로 정리해 보세요.':'검색어를 제목에 넣고 첫 문단에 핵심 답변을 적어 보세요.')]);
   const title=r=>r.title||r.post_key;
-  if(top.length)suggestions.push(['인기글','“'+title(top[0])+'” 후속편',channelLabel(top[0].channel)+'에서 어제 '+num(top[0].views)+'회로 가장 많이 읽혔어요. 독자가 바로 따라 할 수 있는 체크리스트로 이어 보세요.']);
+  const isNews=r=>channelLabel(r.channel).includes('이슈');
+  if(top.length)suggestions.push(['인기글','“'+title(top[0])+'” 후속편',channelLabel(top[0].channel)+'에서 어제 '+num(top[0].views)+'회로 가장 많이 읽혔어요. '+(isNews(top[0])?'처음 알려진 내용부터 최신 공식 입장까지, 확인된 사실을 시간순으로 정리해 보세요.':'독자가 바로 따라 할 수 있는 체크리스트로 이어 보세요.')]);
   if(search.length)addSearch(search[0]);
-  for(const r of rising.slice(0,3))suggestions.push(['급상승','“'+title(r)+'”에서 자주 묻는 질문 3가지','조회수가 '+num(r.prev)+'회에서 '+num(r.views)+'회로 늘었어요. 본문에 없는 구체적인 사례를 곁들여 보세요.']);
+  for(const r of rising.slice(0,3))suggestions.push(['급상승','“'+title(r)+'”에서 자주 묻는 질문 3가지','조회수가 '+num(r.prev)+'회에서 '+num(r.views)+'회로 늘었어요. '+(isNews(r)?'새로 확인된 소식과 아직 확인되지 않은 부분을 구분해 정리해 보세요.':'본문에 없는 구체적인 사례를 곁들여 보세요.')]);
   for(const t of search.slice(1,4))addSearch(t);
-  for(const r of top.slice(1,4))suggestions.push(['인기글','“'+title(r)+'” 초보자 가이드','어제 '+num(r.views)+'회 읽혔어요. 처음 접하는 독자를 위해 어려운 용어와 흔한 실수를 정리해 보세요.']);
+  for(const r of top.slice(1,4))suggestions.push(['인기글','“'+title(r)+'” '+(isNews(r)?'핵심 정리':'초보자 가이드'),'어제 '+num(r.views)+'회 읽혔어요. '+(isNews(r)?'처음 소식을 접하는 독자를 위해 주요 사실과 출처를 짚어 보세요.':'처음 접하는 독자를 위해 어려운 용어와 흔한 실수를 정리해 보세요.')]);
   function paint(){
     const [tag,title,why]=suggestions[topicIndex]||['수집 대기','추천할 주제를 찾고 있어요.','조회수나 검색어가 수집되면 여기에 표시돼요.'];
     $('ideaSource').textContent=tag;$('nextTitle').textContent=title;$('nextWhy').textContent=why;
