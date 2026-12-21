@@ -211,7 +211,7 @@ th{color:var(--mute);font-weight:600;font-size:13.5px}
     </div>
   </div>
   <div class="card">
-    <h2>날짜별 수익</h2><p class="sub">막대에 손가락이나 마우스를 올리면 그날 숫자가 보여요.</p>
+    <h2>날짜별 수익</h2><p class="sub"><span class="desktopHint">막대에 손가락이나 마우스를 올리면 그날 숫자가 보여요.</span><span class="chartHelp">그래프를 누른 채 좌우로 움직여 날짜별 수치를 확인하세요.</span></p>
     <svg class="chart" id="revChart" role="img" aria-label="날짜별 수익 막대 그래프"></svg>
     <div class="legend"><span><i style="background:var(--c1)"></i>애드센스</span><span><i style="background:var(--c2)"></i>애드포스트</span></div>
   </div>
@@ -378,6 +378,28 @@ th{color:var(--mute);font-weight:600;font-size:13.5px}
 </section>
 
 </main>
+<style>
+@media(max-width:700px){
+ .card:has(.chart){padding:17px 14px}
+ [data-pbar]{flex:1 0 100%;width:100%;justify-content:flex-start}
+ [data-pbar] .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:4px;padding:4px}
+ [data-pbar] .seg button{padding:6px 2px;min-height:44px;font-weight:600;white-space:nowrap}
+ [data-pbar] .seg [aria-pressed=true]{background:var(--card);color:var(--acc-ink);font-weight:800;box-shadow:0 1px 4px #061b291a}
+ [data-pbar] .custom{display:grid;grid-template-columns:1fr auto 1fr;width:100%;gap:6px}
+ [data-pbar] input[type=date]{min-width:0;width:100%;padding:4px;min-height:44px}
+ [data-pbar] .papply{grid-column:1/-1;min-height:44px;background:var(--acc-ink);color:var(--card)}
+ .chart{height:244px;touch-action:pan-y pinch-zoom}
+ .chart.sm{height:210px}
+ .chart text{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+ .chart .dateTick{font-weight:600}
+ .chart .focusDay rect:first-child{fill:var(--acc-ink);fill-opacity:.12;stroke:var(--acc-ink);stroke-width:1}
+ #tip{font-size:14px;line-height:1.6;max-width:calc(100vw - 24px);white-space:normal;overflow-wrap:anywhere;box-shadow:0 4px 16px #14223829;padding:10px 14px;border-radius:12px}
+ .desktopHint{display:none}
+ .chartHelp{display:block;font-size:13px;color:var(--mute);margin:4px 0 10px}
+}
+@media(min-width:701px){.chartHelp{display:none}}
+@media(min-width:560px) and (max-width:700px){[data-pbar] .seg{grid-template-columns:repeat(6,1fr)}}
+</style>
 <div class="tip" id="tip" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -579,9 +601,25 @@ function renderMoney(){
 function stampText(){const c=H.collector;if(!c?.ran)return '아직 수집 기록이 없어요.';const t=new Date(c.ran);return `마지막 수집: ${t.getMonth()+1}월 ${t.getDate()}일 ${pad(t.getHours())}:${pad(t.getMinutes())}`+(c.errors?.length?` · 실패 ${c.errors.length}건 (계정 관리 탭 아래쪽 참고)`:'')}
 
 function axisMax(v){if(v<=0)return 1;const p=10**Math.floor(Math.log10(v)),k=v/p;return (k<=1?1:k<=2?2:k<=5?5:10)*p}
-function svgBase(svg){const W=svg.clientWidth||600,Hh=svg.clientHeight||260;svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);return {W,H:Hh,L:56,R:10,T:10,B:28}}
+function svgBase(svg){if(activeDay&&svg.contains(activeDay))dismissChart();const W=svg.clientWidth||600,Hh=svg.clientHeight||260;svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);return smallScreen.matches?{W,H:Hh,L:61,R:8,T:svg.id==='weekChart'?36:14,B:36}:{W,H:Hh,L:56,R:10,T:10,B:28}}
 function grid(g,max,fmt){let s='';for(let i=0;i<=4;i++){const y=g.T+(g.H-g.T-g.B)*(1-i/4);s+=`<line x1="${g.L}" x2="${g.W-g.R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${g.L-8}" y="${y+4}" text-anchor="end" font-size="11.5" fill="var(--mute)">${fmt(max*i/4)}</text>`}return s}
-function xlabels(g,days,x){const step=Math.ceil(days.length/8);return days.map((d,i)=>i%step?'':`<text x="${x(i)}" y="${g.H-8}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${+d.slice(5,7)}/${+d.slice(8)}</text>`).join('')}
+function mobileDates(g,labels,x){
+ const n=labels.length;
+ if(!n)return '';
+ const limit=Math.min(n,5,Math.max(2,Math.floor((g.W-g.L-g.R)/56)+1));
+ for(let count=limit;count>=1;count--){
+   const ticks=Array.from({length:count},(_,k)=>{
+     const i=Math.round(k*(n-1)/Math.max(1,count-1));
+     return {label:labels[i],pos:Math.min(g.W-24,Math.max(g.L+6,x(i)))};
+   });
+   if(ticks.some((t,k)=>k&&t.pos-ticks[k-1].pos<48))continue;
+   return ticks.map(t=>'<text class="dateTick" x="'+t.pos+'" y="'+(g.H-9)+'" text-anchor="middle" fill="var(--mute)">'+t.label+'</text>').join('');
+ }
+ return '';
+}
+function xlabels(g,days,x){
+ if(smallScreen.matches)return mobileDates(g,days.map(d=>+d.slice(5,7)+'/'+(+d.slice(8))),x);
+ const step=Math.ceil(days.length/8);return days.map((d,i)=>i%step?'':`<text x="${x(i)}" y="${g.H-8}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${+d.slice(5,7)}/${+d.slice(8)}</text>`).join('')}
 const short=v=>v>=1e6?(v/1e6).toFixed(1)+'백만':v>=1e4?(v/1e4).toFixed(v>=1e5?0:1)+'만':Math.round(v).toLocaleString();
 function drawRev(days){
   const svg=$('revChart'),g=svgBase(svg),max=axisMax(Math.max(...days.map(rev),1)),bw=(g.W-g.L-g.R)/days.length,h=v=>(g.H-g.T-g.B)*v/max;
@@ -600,8 +638,42 @@ function drawVis(days){
   $('visLegend').innerHTML=CH.map((c,k)=>`<span><i style="background:${COLORS[k%COLORS.length]}"></i>${esc(c.name)}</span>`).join('');
   tipOn(svg,d=>`${d}<br>`+CH.map(c=>`${esc(c.name)} ${num(val(c.source,'visitors',d))}`).join('<br>'));
 }
+let activeDay=null;
+function dismissChart(){
+ $('tip').hidden=true;
+ activeDay?.classList.remove('focusDay');activeDay=null;
+}
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.chart'))dismissChart()},true);
+addEventListener('scroll',dismissChart,{passive:true});
+addEventListener('resize',dismissChart);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dismissChart()});
 function tipOn(svg,fn){
   const tip=$('tip');
+  svg.onpointerdown=svg.onpointermove=svg.onpointercancel=null;
+  if(smallScreen.matches){
+    svg.ontouchstart=svg.onmousemove=svg.onmouseleave=null;
+    const cells=svg.querySelectorAll('g[data-d]');
+    if(!cells.length)return;
+    const left=+cells[0].firstElementChild.getAttribute('x'),step=+cells[0].firstElementChild.getAttribute('width');
+    function inspect(e){
+      const box=svg.getBoundingClientRect();
+      const i=Math.max(0,Math.min(cells.length-1,Math.floor((e.clientX-box.left-left)/step)));
+      if(activeDay!==cells[i]){
+        dismissChart();activeDay=cells[i];activeDay.classList.add('focusDay');
+        tip.innerHTML=fn(activeDay.dataset.d);tip.hidden=false;
+      }
+      const r=tip.getBoundingClientRect();
+      tip.style.left=Math.max(10,Math.min(innerWidth-r.width-10,e.clientX-r.width/2))+'px';
+      const top=e.clientY-r.height-30;
+      tip.style.top=Math.max(8,Math.min(innerHeight-r.height-85,top<62?e.clientY+32:top))+'px';
+    }
+    svg.onpointerdown=e=>{if(e.isPrimary){svg.setPointerCapture(e.pointerId);inspect(e)}};
+    svg.onpointermove=e=>{if(e.isPrimary&&(e.buttons||e.pointerType==='mouse'))inspect(e)};
+    svg.onpointerleave=e=>{if(e.pointerType==='mouse'&&!e.buttons)dismissChart()};
+    svg.onpointercancel=dismissChart;
+    return;
+  }
+  svg.onpointerleave=null;
   const show=e=>{const g=e.target.closest('g[data-d]');if(!g){tip.hidden=true;return}const pt=e.touches?e.touches[0]:e;tip.innerHTML=fn(g.dataset.d);tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.min(innerWidth-r.width-8,pt.clientX+12)+'px';tip.style.top=Math.max(8,pt.clientY-r.height-12)+'px'};
   svg.onmousemove=show;svg.ontouchstart=show;svg.onmouseleave=()=>tip.hidden=true;
 }
@@ -728,8 +800,8 @@ function drawWeeks(){
   weeks.forEach((w,i)=>{const h=ih*w.posts/mp;s+=`<g data-d="${i}"><rect x="${g.L+i*bw}" y="${g.T}" width="${bw}" height="${ih}" fill="transparent"/><rect x="${g.L+i*bw+bw*.2}" y="${g.H-g.B-h}" width="${bw*.6}" height="${h}" fill="var(--c5)" rx="3" opacity=".75"/></g>`});
   const pts=weeks.map((w,i)=>`${g.L+i*bw+bw/2},${g.H-g.B-ih*w.rev/mr}`);
   s+=`<path d="M${pts.join('L')}" fill="none" stroke="var(--c2)" stroke-width="2.5"/>`+pts.map(p=>{const [x,y]=p.split(',');return `<circle cx="${x}" cy="${y}" r="3.5" fill="var(--c2)"/>`}).join('');
-  s+=`<text x="${g.W-g.R}" y="${g.T+4}" text-anchor="end" font-size="11.5" fill="var(--c2)">선(수익) 눈금 끝 ${short2(mr)}원</text>`;
-  s+=weeks.map((w,i)=>i%2?'':`<text x="${g.L+i*bw+bw/2}" y="${g.H-8}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${w.label}</text>`).join('');
+  s+=`<text x="${g.W-g.R}" y="${smallScreen.matches?17:g.T+4}" text-anchor="end" font-size="11.5" fill="var(--c2)">선(수익) 눈금 끝 ${short2(mr)}원</text>`;
+  s+=smallScreen.matches?mobileDates(g,weeks.map(w=>w.label),i=>g.L+i*bw+bw/2):weeks.map((w,i)=>i%2?'':`<text x="${g.L+i*bw+bw/2}" y="${g.H-8}" text-anchor="middle" font-size="11.5" fill="var(--mute)">${w.label}</text>`).join('');
   svg.innerHTML=s;
   tipOn(svg,i=>{const w=weeks[+i];return `${w.label} 주<br>글 ${w.posts}개<br>수익 ${won(w.rev)}`});
 }
@@ -831,7 +903,7 @@ function itCheck(src,state){
   return {lv,head,msg:`유입은 1주 전보다 ${f(upW)}, 앞 7일보다 ${f(up7)} (주의선은 둘 다 +20%)`+(out.length&&lv!=='good'?' · '+out.filter(o=>o.lv!=='good').map(o=>o.t.split(' — ')[0]).join(', '):''),out,tiles};
 }
 function invalidTraffic(){const a=accts();const all=a.map(x=>itCheck(x.source,x.state));const order={bad:3,warn:2,good:1,none:0};const w=all.reduce((m,x)=>order[x.lv]>order[m.lv]?x:m,{lv:'none',out:[]});return {lv:w.lv,out:all.flatMap((x,i)=>x.out.map(o=>({...o,t:(a.length>1?a[i].name+': ':'')+o.t})))}}
-function barChart(svg,days,fn,color,fmt){const g=svgBase(svg);g.B=26;const vs=days.map(fn),max=axisMax(Math.max(...vs.map(v=>v||0),1)),bw=(g.W-g.L-g.R)/days.length,h=v=>(g.H-g.T-g.B)*(v||0)/max;
+function barChart(svg,days,fn,color,fmt){const g=svgBase(svg);if(!smallScreen.matches)g.B=26;const vs=days.map(fn),max=axisMax(Math.max(...vs.map(v=>v||0),1)),bw=(g.W-g.L-g.R)/days.length,h=v=>(g.H-g.T-g.B)*(v||0)/max;
   let s=grid(g,max,fmt);days.forEach((d,i)=>{s+=`<g data-d="${d}"><rect x="${g.L+i*bw}" y="${g.T}" width="${bw}" height="${g.H-g.T-g.B}" fill="transparent"/><rect x="${g.L+i*bw+bw*.15}" y="${g.H-g.B-h(vs[i])}" width="${Math.max(1,bw*.7)}" height="${h(vs[i])}" fill="${color}" rx="2"/></g>`});
   svg.innerHTML=s+xlabels(g,days,i=>g.L+i*bw+bw/2);tipOn(svg,d=>`${d}<br><b>${fmt(fn(d))}</b>`)}
 function lineChart(svg,days,fn,color,fmt,lo){const g=svgBase(svg);const vs=days.map(fn),ok=vs.filter(v=>v!=null),mn=lo??0,max=Math.max(mn+1,axisMax(Math.max(...ok,1))),bw=(g.W-g.L-g.R)/days.length,x=i=>g.L+i*bw+bw/2,y=v=>g.H-g.B-(g.H-g.T-g.B)*(v-mn)/(max-mn);
