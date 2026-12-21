@@ -165,6 +165,22 @@ section.step>p.lead{color:var(--mute);margin:0 0 18px;font-size:15.5px}
 .card small{display:flex;justify-content:space-between;color:var(--mute);font-size:12.5px;padding:6px 4px 0}
 .tune{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;margin-top:22px}
 @media(max-width:800px){.tune{grid-template-columns:minmax(0,1fr)}}
+#wpCards canvas{aspect-ratio:7/4;height:auto}
+#wpShuffle{color:#2f6bd8}
+#wpStyles .mini canvas{height:auto;border-radius:6px;box-shadow:0 1px 6px #0003}
+#wpStyles .mini{gap:10px}
+#wpCards .card small{flex-wrap:wrap;gap:2px}
+@media(max-width:900px){
+ #wpCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #wpCards .card{padding:5px}
+ #wpCards .card small{font-size:12px;padding:5px 1px 0}
+ #wpGroup{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+ #wpGroup button{padding:6px 0;font-size:14px;min-height:44px;white-space:nowrap}
+ #wpPanel .wpGrid{grid-template-columns:1fr;gap:8px}
+ #wpPanel .pills button,#wpPanel .sw button{min-height:44px;min-width:44px}
+ #wpPanel .sw button{width:44px}
+}
+@media(max-width:359px){#wpGroup{grid-template-columns:repeat(2,1fr)}}
 .wpGrid{display:grid;grid-template-columns:1.8fr 1fr;gap:22px;margin-top:20px;align-items:center}
 #wpCanvas{display:block;width:100%;height:auto;border-radius:12px;box-shadow:0 2px 10px #0002}
 @media(max-width:820px){.wpGrid{grid-template-columns:1fr}}
@@ -198,11 +214,28 @@ section.step>p.lead{color:var(--mute);margin:0 0 18px;font-size:15.5px}
  <div class="tri">
   <div><label for="wpTitle">첫 줄</label><input id="wpTitle" type="text" maxlength="48" placeholder="비워 두면 글 제목을 사용해요"></div>
   <div><label for="wpSub">둘째 줄 · 선택</label><input id="wpSub" type="text" maxlength="36" placeholder="예) 신청 조건과 지급일"></div>
-  <div><label for="wpTag">분류 · 선택</label><input id="wpTag" type="text" maxlength="16" placeholder="예) 생활 정보"></div>
+  <div id="wpActionField"><label for="wpAction">단추 · 6자까지</label><input type="text" maxlength="6" id="wpAction" placeholder="지금 확인"></div>
+  <div id="wpTagField" hidden><label for="wpTag">분류 · 선택</label><input id="wpTag" type="text" maxlength="16" placeholder="예) 생활 정보"></div>
+ </div>
+ <div id="wpExamples">
+  <div class="seg" id="wpGroup" style="margin-top:16px">
+   <button data-v="clean">깔끔한</button><button data-v="color">색 바탕</button><button data-v="emph">강조</button><button data-v="num">숫자·질문</button>
+  </div>
+  <div class="cards" id="wpCards"></div>
+  <div class="row"><button class="btn" id="wpShuffle">다른 색·글꼴로 보기</button><span class="mute" style="font-size:14px">누를 때마다 색과 글꼴 조합이 바뀌어요.</span></div>
  </div>
  <div class="wpGrid">
   <canvas id="wpCanvas" width="1400" height="800" aria-label="워드프레스 대표 이미지 미리보기"></canvas>
-  <div>
+  <div id="wpStyles">
+   <div class="opt" style="color:var(--ink);font-weight:700;font-size:16px">고른 시안 다듬기</div>
+   <div class="opt">색</div><div class="sw" id="wpSw"></div>
+   <div class="opt">단추 모양</div><div class="pills" id="wpBtns"></div>
+   <div class="opt">글꼴</div><div class="pills" id="wpType"></div>
+   <div class="opt">작은 화면에서 보기</div>
+   <div class="mini"><div><canvas width="525" height="300" style="width:150px" id="wpMed"></canvas><div class="mute">150px</div></div>
+   <div><canvas width="350" height="200" style="width:100px" id="wpSmall"></canvas><div class="mute">100px</div></div></div>
+  </div>
+  <div id="wpPhotoStyles" hidden>
    <div class="opt">배치</div>
    <div class="pills" id="wpLayout"><button data-v="left">왼쪽</button><button data-v="center">가운데</button><button data-v="bottom">왼쪽 아래</button></div>
    <div class="opt">색</div><div class="sw" id="wpColors"></div>
@@ -315,7 +348,7 @@ const CFG_NAMES={bold:'굵게',navy:'남색',hl:'형광',quote:'인용구',heads
 const CHIP_KEYS={info:['chars','heads','bold','navy','hl','quote','tags','ai'],issue:['chars','heads','bold','navy','hl','quote','imgs','tags','ai']};
 const FIXED=k=>k==='h'||k==='t'||k==='lab'||k==='lead'||k==='img';
 const blankTh=()=>({p1:'',p2:'',pw:'',play:'bottom2',pfont:'bhs',mode:'text',group:'emph',layout:'head',font:'doh',color:0,btn:'play',l1:'',l2:'',l3:'',seed:0});
-const blank=()=>({kw:'',type:'info',raw:'',mine:'',width:20,v2:1,v3:1,wrap:true,natural:true,chunk:2,spacing:'line',emph:{},marks:{},autoNum:true,native:false,reflow:true,mode:'emph',title:'',wp:{wpTitle:'',wpSub:'',wpTag:'',layout:'left',font:'pre',mode:'text',color:0},th:blankTh(),copied:{}});
+const blank=()=>({kw:'',type:'info',raw:'',mine:'',width:20,v2:1,v3:1,wrap:true,natural:true,chunk:2,spacing:'line',emph:{},marks:{},autoNum:true,native:false,reflow:true,mode:'emph',title:'',wp:{wpTitle:'',wpSub:'',wpTag:'',layout:'left',font:'pre',mode:'text',color:0},wpStyle:{layout:'head',group:'emph',font:'doh',color:0,btn:'play',action:'',seed:0},th:blankTh(),copied:{}});
 
 let state=blank(), cfg=JSON.parse(JSON.stringify(DEF_CFG)), extra='';
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){state=Object.assign(blank(),s.state||{});state.marks=state.marks||{};if(state.natural===undefined)state.natural=true;if(state.chunk===undefined)state.chunk=2;if(!state.spacing)state.spacing='line';if(state.autoNum===undefined)state.autoNum=true;if(state.native===undefined||!(s.state||{}).v3)state.native=false;if(state.reflow===undefined)state.reflow=true;state.v3=1;if(!(s.state||{}).v2){state.width=20;state.v2=1}state.th=Object.assign(blankTh(),state.th||{});if(!['head','check','bubble','box','pillb','marker','under','vbar','band','half','fill','soft','bigNum','star','twobox'].includes(state.th.layout))state.th.layout='head';if(s.cfg&&s.cfgV===2)cfg={info:Object.assign({},DEF_CFG.info,s.cfg.info),issue:Object.assign({},DEF_CFG.issue,s.cfg.issue)};extra=s.extra||''}}catch(e){}
@@ -670,8 +703,8 @@ const LAY={pillb:'알약 단추',marker:'형광펜',under:'밑줄',vbar:'왼쪽 
 const GROUPS={clean:['pillb','marker','under','vbar'],color:['band','half','fill','soft'],emph:['head','check','bubble','box'],num:['bigNum','star','twobox']};
 const CARD_DEF={pillb:['pre',0],marker:['bhs',7],under:['jua',4],vbar:['doh',6],band:['jua',2],half:['bhs',0],fill:['doh',7],soft:['pre',3],head:['doh',0],check:['bhs',4],bubble:['pre',7],box:['jua',0],bigNum:['jua',0],star:['bhs',4],twobox:['doh',7]};
 const FKEYS=Object.keys(FONTS);
-function cardDefaults(k,i){
-  const s=state.th.seed,d=CARD_DEF[k]||['doh',0];
+function cardDefaults(k,i,s=state.th.seed){
+  const d=CARD_DEF[k]||['doh',0];
   if(!s)return {font:d[0],color:d[1]};
   const r=n=>Math.abs(Math.sin(s*97+i*31+n*13))*1e4%1;
   return {font:FKEYS[Math.floor(r(1)*FKEYS.length)],color:Math.floor(r(2)*PAL.length)};
@@ -740,37 +773,32 @@ function setPhotoFromFile(f){
   };img.src=URL.createObjectURL(f);
 }
 try{const u=localStorage.getItem('nblog-photo');if(u){const im=new Image();im.onload=()=>{PHOTO=im;thumbLater()};im.src=u}}catch(e){}
-function draw(cv,o){
-  const c=cv.getContext('2d'),S=cv.width/1000,F=FONTS[o.font]||FONTS.doh,P=PAL[o.color]||PAL[0],{l1,l2,l3}=txt3(),b=o.btn;
-  c.setTransform(S,0,0,S,0,0);c.clearRect(0,0,1000,1000);c.fillStyle='#fff';c.fillRect(0,0,1000,1000);
+function draw(cv,o,words=null){
+  // Keep lettering and icons proportional. Extend backgrounds and text margins to the canvas edges.
+  const width=1000*cv.width/cv.height,extra=width-1000,edge=-extra/2;
+  const c=cv.getContext('2d'),S=cv.height/1000,F=FONTS[o.font]||FONTS.doh,P=PAL[o.color]||PAL[0],{l1,l2,l3}=words||txt3(),b=o.btn;
+  c.setTransform(S,0,0,S,-edge*S,0);c.clearRect(edge,0,width,1000);c.fillStyle='#fff';c.fillRect(edge,0,width,1000);
   const Y='#ffe500',K='#111';
-  const tint=(col,a)=>{c.save();c.globalAlpha=a;c.fillStyle=col;c.fillRect(0,0,1000,1000);c.restore()};
+  const tint=(col,a)=>{c.save();c.globalAlpha=a;c.fillStyle=col;c.fillRect(edge,0,width,1000);c.restore()};
   if(o.mode==='photo'){drawPhoto(c,o);return}
-  if(false){
-    if(PHOTO){const r=Math.max(1000/PHOTO.width,1000/PHOTO.height),w=PHOTO.width*r,h=PHOTO.height*r;c.drawImage(PHOTO,(1000-w)/2,(1000-h)/2,w,h)}else{c.fillStyle='#d9dde2';c.fillRect(0,0,1000,1000);txt(c,'사진을 골라 주세요',F,60,800,500,330,'#8a929c')}
-    const g=c.createLinearGradient(0,450,0,1000);g.addColorStop(0,'#0000');g.addColorStop(1,'#000d');c.fillStyle=g;c.fillRect(0,450,1000,550);
-    fitFont(c,l1,F,120,820);const w1=c.measureText(l1).width+80;c.fillStyle=K;c.fillRect(500-w1/2,560,w1,150);txt(c,l1,F,120,820,500,635,Y);
-    txt(c,l2,F,150,900,500,810,'#fff',['#000',16]);
-    pill(c,500,925,l3,F,62,P.a,'#fff',b,'#fff',P.a);return;
-  }
-  const mark=(type)=>{fitFont(c,l1,F,200,760);const w=c.measureText(l1).width,ir=78,x0=500-(w+ir*2+30)/2;icon(c,type,x0+ir,215,ir,P.m,'#fff');c.textAlign='left';c.textBaseline='middle';c.fillStyle=type==='star'?K:P.m;c.fillText(l1,x0+ir*2+30,223)};
+  const mark=(type)=>{fitFont(c,l1,F,200,760+extra);const w=c.measureText(l1).width,ir=78,x0=500-(w+ir*2+30)/2;icon(c,type,x0+ir,215,ir,P.m,'#fff');c.textAlign='left';c.textBaseline='middle';c.fillStyle=type==='star'?K:P.m;c.fillText(l1,x0+ir*2+30,223)};
   const wOf=(t,size,maxW)=>{fitFont(c,t,F,size,maxW);return c.measureText(t).width};
   switch(o.layout){
-    case 'pillb':txt(c,l1,F,230,880,500,230,P.m);txt(c,l2,F,240,880,500,500,P.a);pill(c,500,790,l3,F,120,P.m,Y,b,Y,P.m);break;
-    case 'marker':{txt(c,l1,F,220,880,500,220,K);const w=Math.min(wOf(l2,230,880),880)+60;c.fillStyle='#fff27a';c.fillRect(500-w/2,445,w,150);txt(c,l2,F,230,880,500,515,P.m);pill(c,500,810,l3,F,100,null,P.a,b,P.a,'#fff');break}
-    case 'under':{txt(c,l1,F,220,880,500,215,P.m);const w=Math.min(wOf(l2,230,880),880)+20;txt(c,l2,F,230,880,500,470,K);c.fillStyle=P.m;c.fillRect(500-w/2,605,w,28);pill(c,500,800,l3,F,100,null,P.m,b,P.m,'#fff');break}
-    case 'vbar':c.fillStyle=P.m;c.fillRect(70,90,22,500);txt(c,l1,F,210,800,540,215,P.m);txt(c,l2,F,220,800,540,470,P.a);pill(c,540,800,l3,F,100,null,P.a,b,P.a,'#fff');break;
-    case 'band':c.fillStyle=P.m;c.fillRect(0,0,1000,730);txt(c,l1,F,220,880,500,220,'#fff');txt(c,l2,F,230,880,500,500,Y);c.fillStyle=Y;c.fillRect(0,730,1000,270);pill(c,500,865,l3,F,120,null,K,b,K,Y);break;
-    case 'half':txt(c,l1,F,230,880,500,225,P.m);c.fillStyle=P.m;c.fillRect(0,450,1000,550);txt(c,l2,F,220,860,500,630,'#fff');pill(c,500,865,l3,F,100,Y,Y,b,Y,P.m,true);break;
-    case 'fill':c.fillStyle=P.m;c.fillRect(0,0,1000,1000);txt(c,l1,F,220,880,500,250,'#fff');txt(c,l2,F,240,880,500,530,Y);pill(c,500,810,l3,F,112,'#fff',P.m,b,P.m,'#fff');break;
-    case 'soft':tint(P.m,.08);txt(c,l1,F,220,880,500,230,P.m);txt(c,l2,F,230,880,500,500,P.a);pill(c,500,790,l3,F,110,P.a,'#fff',b,'#fff',P.a);break;
-    case 'check':mark('check');txt(c,l2,F,240,880,500,500,K);c.save();c.globalAlpha=.1;c.fillStyle=P.m;c.fillRect(0,720,1000,280);c.restore();pill(c,500,860,l3,F,120,null,P.m,b,P.m,'#fff');break;
-    case 'bubble':tint(P.m,.07);rr(c,90,60,820,300,48);c.fillStyle=P.m;c.fill();c.beginPath();c.moveTo(300,355);c.lineTo(400,355);c.lineTo(310,440);c.closePath();c.fill();txt(c,l1,F,210,760,500,212,'#fff');txt(c,l2,F,220,880,500,610,P.a);pill(c,500,850,l3,F,100,Y,K,b,K,Y);break;
-    case 'box':txt(c,l1,F,220,880,500,200,K);rr(c,70,370,860,280,36);c.fillStyle=P.m;c.fill();txt(c,l2,F,220,800,500,515,'#fff');pill(c,500,820,l3,F,110,null,P.m,b,P.m,'#fff');break;
-    case 'bigNum':txt(c,l1,F,160,880,500,180,K);txt(c,l2,F,300,920,500,490,P.m);pill(c,500,830,l3,F,110,P.m,Y,b,Y,P.m);break;
-    case 'star':mark('star');txt(c,l2,F,250,880,500,500,K);pill(c,500,820,l3,F,110,P.m,'#fff',b,'#fff',P.m);break;
-    case 'twobox':c.save();c.globalAlpha=.1;rr(c,110,70,780,260,40);c.fillStyle=P.m;c.fill();c.restore();txt(c,l1,F,200,720,500,200,P.m);rr(c,80,380,840,270,40);c.fillStyle=P.m;c.fill();txt(c,l2,F,220,780,500,515,'#fff');pill(c,500,820,l3,F,100,null,P.a,b,P.a,'#fff');break;
-    default:c.fillStyle=K;c.fillRect(0,0,1000,350);txt(c,l1,F,230,900,500,180,Y);txt(c,l2,F,250,900,500,560,P.m);pill(c,500,830,l3,F,118,P.a,Y,b,Y,P.a);
+    case 'pillb':txt(c,l1,F,230,880+extra,500,230,P.m);txt(c,l2,F,240,880+extra,500,500,P.a);pill(c,500,790,l3,F,120,P.m,Y,b,Y,P.m);break;
+    case 'marker':{txt(c,l1,F,220,880+extra,500,220,K);const w=Math.min(wOf(l2,230,880+extra),880+extra)+60;c.fillStyle='#fff27a';c.fillRect(500-w/2,445,w,150);txt(c,l2,F,230,880+extra,500,515,P.m);pill(c,500,810,l3,F,100,null,P.a,b,P.a,'#fff');break}
+    case 'under':{txt(c,l1,F,220,880+extra,500,215,P.m);const w=Math.min(wOf(l2,230,880+extra),880+extra)+20;txt(c,l2,F,230,880+extra,500,470,K);c.fillStyle=P.m;c.fillRect(500-w/2,605,w,28);pill(c,500,800,l3,F,100,null,P.m,b,P.m,'#fff');break}
+    case 'vbar':c.fillStyle=P.m;c.fillRect(70+edge,90,22,500);txt(c,l1,F,210,800+extra,540,215,P.m);txt(c,l2,F,220,800+extra,540,470,P.a);pill(c,540,800,l3,F,100,null,P.a,b,P.a,'#fff');break;
+    case 'band':c.fillStyle=P.m;c.fillRect(edge,0,width,730);txt(c,l1,F,220,880+extra,500,220,'#fff');txt(c,l2,F,230,880+extra,500,500,Y);c.fillStyle=Y;c.fillRect(edge,730,width,270);pill(c,500,865,l3,F,120,null,K,b,K,Y);break;
+    case 'half':txt(c,l1,F,230,880+extra,500,225,P.m);c.fillStyle=P.m;c.fillRect(edge,450,width,550);txt(c,l2,F,220,860+extra,500,630,'#fff');pill(c,500,865,l3,F,100,Y,Y,b,Y,P.m,true);break;
+    case 'fill':c.fillStyle=P.m;c.fillRect(edge,0,width,1000);txt(c,l1,F,220,880+extra,500,250,'#fff');txt(c,l2,F,240,880+extra,500,530,Y);pill(c,500,810,l3,F,112,'#fff',P.m,b,P.m,'#fff');break;
+    case 'soft':tint(P.m,.08);txt(c,l1,F,220,880+extra,500,230,P.m);txt(c,l2,F,230,880+extra,500,500,P.a);pill(c,500,790,l3,F,110,P.a,'#fff',b,'#fff',P.a);break;
+    case 'check':mark('check');txt(c,l2,F,240,880+extra,500,500,K);c.save();c.globalAlpha=.1;c.fillStyle=P.m;c.fillRect(edge,720,width,280);c.restore();pill(c,500,860,l3,F,120,null,P.m,b,P.m,'#fff');break;
+    case 'bubble':tint(P.m,.07);rr(c,90+edge,60,820+extra,300,48);c.fillStyle=P.m;c.fill();c.beginPath();c.moveTo(300,355);c.lineTo(400,355);c.lineTo(310,440);c.closePath();c.fill();txt(c,l1,F,210,760+extra,500,212,'#fff');txt(c,l2,F,220,880+extra,500,610,P.a);pill(c,500,850,l3,F,100,Y,K,b,K,Y);break;
+    case 'box':txt(c,l1,F,220,880+extra,500,200,K);rr(c,70+edge,370,860+extra,280,36);c.fillStyle=P.m;c.fill();txt(c,l2,F,220,800+extra,500,515,'#fff');pill(c,500,820,l3,F,110,null,P.m,b,P.m,'#fff');break;
+    case 'bigNum':txt(c,l1,F,160,880+extra,500,180,K);txt(c,l2,F,300,920+extra,500,490,P.m);pill(c,500,830,l3,F,110,P.m,Y,b,Y,P.m);break;
+    case 'star':mark('star');txt(c,l2,F,250,880+extra,500,500,K);pill(c,500,820,l3,F,110,P.m,'#fff',b,'#fff',P.m);break;
+    case 'twobox':c.save();c.globalAlpha=.1;rr(c,110+edge,70,780+extra,260,40);c.fillStyle=P.m;c.fill();c.restore();txt(c,l1,F,200,720+extra,500,200,P.m);rr(c,80+edge,380,840+extra,270,40);c.fillStyle=P.m;c.fill();txt(c,l2,F,220,780+extra,500,515,'#fff');pill(c,500,820,l3,F,100,null,P.a,b,P.a,'#fff');break;
+    default:c.fillStyle=K;c.fillRect(edge,0,width,350);txt(c,l1,F,230,900+extra,500,180,Y);txt(c,l2,F,250,900+extra,500,560,P.m);pill(c,500,830,l3,F,118,P.a,Y,b,Y,P.a);
   }
 }
 
@@ -785,7 +813,65 @@ function wpWords(){
  const w=state.wp;
  return [w.wpTitle.trim()||state.title.trim(),w.wpSub.trim(),w.wpTag.trim()];
 }
+function wpTextWords(){
+ const [title,sub]=wpWords();
+ return {l1:title||'검색어',l2:sub||'2026 정리',l3:state.wpStyle.action.trim()||'지금 확인'};
+}
+function wpIllustrate(){
+ const st=state.wpStyle,words=wpTextWords();
+ const layouts=GROUPS[st.group];
+ const cards=$('wpCards');
+ if(cards.dataset.group!==st.group){
+  cards.dataset.group=st.group;
+  cards.replaceChildren(...layouts.map((key,i)=>{
+    const el=document.createElement('button');
+    el.className='card';el.dataset.index=i;
+    el.innerHTML='<canvas width="525" height="300"></canvas><small><span>'+LAY[key]+'</span><span></span></small>';
+    return el;
+  }));
+ }
+ layouts.forEach((key,i)=>{
+   const el=cards.children[i],active=key===st.layout;
+   const opt=active?st:{...st,...cardDefaults(key,i,st.seed),layout:key};
+   el.classList.toggle('on',active);el.setAttribute('aria-pressed',String(active));
+   el.querySelector('small span:last-child').textContent=FONTS[opt.font].n;
+   draw(el.querySelector('canvas'),opt,words);
+ });
+ draw($('wpCanvas'),st,words);
+ for(const id of ['wpMed','wpSmall']){
+   const el=$(id);el.getContext('2d').drawImage($('wpCanvas'),0,0,el.width,el.height);
+ }
+ for(const [id,key] of wpTextOptions)segSet(id,String(st[key]));
+}
+const wpTextOptions=[['wpGroup','group'],['wpSw','color'],['wpBtns','btn'],['wpType','font']];
+$('wpSw').innerHTML=PAL.map((p,i)=>'<button data-v="'+i+'" aria-label="색 '+(i+1)+'" style="background:linear-gradient(135deg,'+p.a+' 50%,'+p.m+' 50%)"></button>').join('');
+$('wpBtns').innerHTML=Object.entries(BTNS).map(([k,n])=>'<button data-v="'+k+'">'+n+'</button>').join('');
+for(const [k,F] of Object.entries(FONTS)){
+ const el=document.createElement('button');el.dataset.v=k;el.textContent=F.n;el.style.fontFamily=F.f;el.style.fontWeight=F.w;
+ $('wpType').append(el);
+}
+function selectWPCard(i){
+ const st=state.wpStyle,key=GROUPS[st.group][i];
+ Object.assign(st,{layout:key},cardDefaults(key,i,st.seed));
+}
+function refreshWP(){wpDraw();thChanged()}
+for(const [id,key] of wpTextOptions)seg(id,v=>{
+ state.wpStyle[key]=key==='color'?Number(v):v;
+ if(key==='group')selectWPCard(0);
+ refreshWP();
+});
+$('wpCards').onclick=e=>{
+ const btn=e.target.closest('button');
+ if(btn){selectWPCard(+btn.dataset.index);refreshWP()}
+};
+$('wpShuffle').onclick=()=>{
+ const st=state.wpStyle;
+ st.seed++;selectWPCard(GROUPS[st.group].indexOf(st.layout));refreshWP();
+};
+$('wpAction').oninput=e=>{state.wpStyle.action=e.target.value;refreshWP()};
 function wpDraw(){
+ if(state.wp.mode==='text'){wpIllustrate();return}
+
  const w=state.wp,c=$('wpCanvas').getContext('2d'),F=FONTS[w.font];
  const [,dark,light,accent]=wpThemes[w.color];
  const [title,sub,tag]=wpWords(),center=w.layout==='center',bottom=w.layout==='bottom';
@@ -852,7 +938,10 @@ function wpDraw(){
 const wpOptions=[['wpMode','mode'],['wpLayout','layout'],['wpColors','color'],['wpFonts','font']];
 function wpPaint(){
  const w=state.wp,ph=w.mode==='photo';
- $('wpPick').hidden=!ph;
+ $('wpExamples').hidden=$('wpStyles').hidden=$('wpActionField').hidden=ph;
+ $('wpPhotoStyles').hidden=$('wpTagField').hidden=$('wpPick').hidden=!ph;
+ $('wpPanel').querySelector('label[for=wpSub]').textContent=ph?'둘째 줄 · 선택':'둘째 줄 · 강조 문구';
+ $('wpSub').placeholder=ph?'예) 신청 조건과 지급일':'2026 정리';
  $('wpPick').textContent=wpPhoto?'사진 바꾸기':'사진 올리기';
  $('wpHint').textContent=ph?'사진은 가운데를 기준으로 잘려요. 새로고침하면 다시 올려 주세요.':'워드프레스 대표 이미지 · 1400×800 px';
  for(const [id,key] of wpOptions)segSet(id,String(w[key]));
@@ -900,8 +989,10 @@ async function renderThumb(){
   showPanel();
   if(isWP()){
     wpPaint();
-    const F=FONTS[state.wp.font];
-    try{await document.fonts.load(F.w+' 60px '+F.f,wpWords().join('')||'제목')}catch{}
+    const photo=state.wp.mode==='photo';
+    const fonts=photo?[FONTS[state.wp.font]]:Object.values(FONTS);
+    const sample=photo?wpWords().join(''):Object.values(wpTextWords()).join('');
+    try{await Promise.all(fonts.map(F=>document.fonts.load(F.w+' 60px '+F.f,sample||'제목')))}catch{}
     if(isWP())wpDraw();
     return;
   }
@@ -1114,6 +1205,7 @@ const SAMPLE=`# 연말정산 2026 달라진 점, 놓치기 쉬운 공제 정리
 $('sampleBtn').addEventListener('click',()=>{state.raw=SAMPLE;state.emph={};state.marks={};state.title='';fill();toast('예시 글을 넣었어요 (지어낸 연습용 글이에요)')});
 
 function fill(){
+  $('wpAction').value=state.wpStyle.action;
   for(const id of ['wpTitle','wpSub','wpTag'])$(id).value=state.wp[id];
   $('raw').value=state.raw;$('mine').value=state.mine;$('title').value=state.title;
   ['l1','l2','l3','p1','p2','pw'].forEach(id=>$(id).value=state.th[id]||'');
