@@ -226,15 +226,79 @@ header h1{letter-spacing:-.8px;font-size:21px}
  #tab-home .stat small{max-width:100%}
  #tab-home .spark{display:none}
 }
+#tab-home .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}#tab-home .overview{grid-template-columns:1fr 1.72fr}#tab-home h2{font-size:18px;display:flex;align-items:center;gap:7px}#tab-home h2 svg{color:var(--a)}#tab-home .pill,#tab-home .tag{font-size:12px;border-radius:8px;padding:5px 8px;font-weight:700;background:var(--light);color:var(--dark)}#tab-home .summary{display:flex;align-items:center;gap:14px;margin:18px 0 16px}#tab-home .summary strong{font-size:24px}#tab-home .summary p{font-size:14px;color:var(--mut);margin-top:4px}#tab-home .circle{background:conic-gradient(var(--a) 75%,var(--light) 0);border-radius:50%;width:72px;height:72px;display:grid;place-items:center}#tab-home .circle b{background:white;border-radius:50%;width:56px;height:56px;display:grid;place-items:center;color:var(--dark);font-size:18px}#tab-home .task{display:grid;grid-template-columns:1fr 40% 36px;align-items:center;gap:12px;font-size:14px;font-weight:680;margin-top:17px}#tab-home .task b{text-align:right}#tab-home .segments{display:flex;gap:4px}#tab-home .segments i{height:9px;flex:1;border-radius:6px;background:var(--line)}#tab-home .vLegend{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 0}#tab-home .vLegend button{background:var(--bg);font-size:13px;font-weight:650;border-radius:9px;padding:7px 10px;display:flex;gap:5px;align-items:center}#tab-home .vLegend button[aria-pressed=false]{opacity:.45;text-decoration:line-through}#tab-home .vLegend b{margin-left:3px}#tab-home #weeklyChart{width:100%;height:168px;display:block;overflow:visible}#tab-home .rank{display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:9px;font-size:14px;padding:14px 0;border-bottom:1px solid var(--line);font-weight:650;line-height:1.45}#tab-home .rank:last-child{border:0;padding-bottom:0}#tab-home .rank i{font-size:14px;color:var(--mut);font-weight:750}#tab-home .rank:first-child i{background:var(--p2);color:var(--c2);border-radius:7px;height:24px}#tab-home .rank small{display:block;font-size:12px;margin-top:2px;color:var(--mut);font-weight:500}#tab-home .rise b{color:var(--c3)}#tab-home .rank b{font-size:15px}#tab-home .recs{margin-top:16px}#tab-home .recs p{font-size:14px;color:var(--mut);line-height:1.6;margin-top:7px}#tab-home .suggest{margin-top:14px;padding:17px;border-radius:14px;background:var(--bg);display:flex;align-items:center;gap:14px}#tab-home .suggest strong{font-size:16px;line-height:1.45}#tab-home .suggest button{padding:10px 13px;border-radius:10px;color:white;background:var(--a);margin-left:auto;font-size:14px;font-weight:680;white-space:nowrap}#tab-home .statusLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--mut);font-size:13px;padding:18px 2px}#tab-home .alert{color:var(--c2);background:var(--p2);padding:6px 10px;border-radius:8px;margin-left:auto}#tab-home .forecast{display:flex;gap:10px;align-items:center;color:var(--dark);font-size:15px}#tab-home .forecast b{font-size:18px}@media(max-width:950px){#tab-home .duo{grid-template-columns:1fr}#tab-home .overview{grid-template-columns:1fr 1.35fr}#tab-home .task{grid-template-columns:1fr 34% 32px}#tab-home .panel{padding:18px}#tab-home .statTitle em{font-size:11px}}
+@media(max-width:740px){#tab-home .overview{grid-template-columns:1fr}#tab-home .duo{gap:12px;margin-top:12px}#tab-home .panel{padding:16px}#tab-home .summary{margin:12px 0}#tab-home .task{margin-top:12px;grid-template-columns:1fr 42% 32px}#tab-home .circle{width:60px;height:60px}#tab-home .circle b{width:46px;height:46px;font-size:15px}#tab-home .summary strong{font-size:21px}#tab-home .vLegend button{font-size:12px;padding:6px}#tab-home .vLegend{gap:5px}#tab-home .spark{display:none}#tab-home .statTitle{flex-wrap:wrap}#tab-home .statTitle em{font-size:10px}#tab-home .rank{padding:11px 0;font-size:13px;gap:6px}#tab-home .rank b{font-size:13px}#tab-home .suggest{align-items:start;flex-direction:column}#tab-home .suggest button{margin-left:0}#tab-home .goalText{width:100%}#tab-home .forecast{font-size:13px}#tab-home .forecast b{font-size:15px}}
+#tab-home .duo>*{min-width:0}
+#tab-home .rank a{color:inherit;text-decoration:none}
+#tab-home .rank a:hover{text-decoration:underline}
+#tab-home .rank>div,#tab-home .suggest>div{overflow-wrap:anywhere}
+#tab-home .rank small{font-weight:600}
+#tab-home .rank b{white-space:nowrap}
+#tab-home .row{flex-wrap:wrap}
+#tab-home .vLegend button{min-height:34px;letter-spacing:-.4px}
+#tab-home .vLegend b{margin-left:0}
+#tab-home .vLegend .dot{flex-shrink:0}
+#weeklyChart{cursor:crosshair;touch-action:pan-y}
+#tab-home .forecast{margin:15px 0 4px;flex-wrap:wrap}
+#tab-home .statusLine{padding-bottom:8px}
+#tab-home a.alert{text-decoration:none}
+#tab-home .statusLine a:hover{text-decoration:underline}
+#tab-home .statusLine .dot{flex-shrink:0}
+#tab-home .emptyRank{color:var(--mut);font-size:14px;line-height:1.65;padding:24px 0 12px}
+#tab-home .suggest button:disabled{display:none}
+#tab-home #studioNote{line-height:1.65}
+#tab-home .summary strong{letter-spacing:-.8px}
+#tab-home .statTitle em{font-style:normal}
+#tab-home .rank i{font-style:normal}
+#tab-home .task{grid-template-columns:minmax(0,1fr) 38% auto}
+#tab-home .task b{min-width:35px}
+#tab-home .circle{flex-shrink:0}
+#tab-home .segments{height:9px;border-radius:6px;overflow:hidden;background:var(--line)}
+#tab-home .segments span{border-radius:6px}
+#tab-home .stat small{line-height:1.4}
+@media(max-width:950px){#tab-home .overview{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:740px){
+ #tab-home .forecast{margin:12px 0 3px}
+ #tab-home .hill{bottom:0;width:24%;opacity:.48}
+ #tab-home .statusLine{gap:7px}
+ #tab-home .statusLine .alert{width:100%;text-align:center;padding:10px}
+ #tab-home .vLegend button{padding:6px;gap:4px}
+ #tab-home .vLegend button i{width:7px;height:7px}
+ #tab-home .vLegend{gap:4px}
+ #tab-home .rank{font-size:14px}
+ #tab-home .task{grid-template-columns:minmax(0,1fr) 40% auto}
+ #tab-home .suggest button{min-height:42px}
+}
 </style><section id="tab-home" hidden><div class="yesterday"><h2>어제의 성과</h2><span></span></div>
 <div class="stats"></div>
+
+<div class="duo overview">
+ <section class="box panel">
+  <div class="row"><h2><i data-plus="edit"></i>오늘의 발행 목표</h2><a href="#cal" class="note">발행 달력 ↗</a></div>
+  <div id="progressToday"></div>
+ </section>
+ <section class="box panel">
+  <div class="row"><h2><i data-plus="trend"></i>최근 7일 조회수</h2><span id="weekRange" class="note"></span></div>
+  <div class="vLegend" id="weekFilters"></div>
+  <svg id="weeklyChart" tabindex="0" role="slider" aria-label="날짜별 조회수" aria-valuemin="1" aria-valuemax="7"></svg>
+  <div class="note" id="weekValue" aria-live="polite"></div>
+ </section>
+</div>
+<div class="duo">
+ <section class="box panel"><div class="row"><h2><i data-plus="crown"></i>인기글 TOP 5</h2><span class="note">어제 조회수</span></div><div id="bestPosts"></div></section>
+ <section class="box panel"><div class="row"><h2><i data-plus="trend"></i>급상승 글</h2><span class="note">전일 대비</span></div><div class="rise" id="risingPosts"></div></section>
+</div>
 <div class="panels">
 <section class="box panel"><div class="row"><h2>이번 달 일별 수익</h2><span class="note">단위 · 원</span></div>
 <div class="keys"><span><i class="dot"></i>애드센스</span><span><i class="dot other"></i>애드포스트</span></div>
 <svg class="chart" id="studioChart" aria-label="일별 광고 수익"></svg></section>
 <section class="box panel mix"><div class="row"><h2>이번 달 수익 비중</h2><span class="note">광고 수익</span></div>
 <div id="mixData" style="display:contents"></div></section></div><section class="box studioGoal"><div class="studioGoalText" id="targetData"></div><svg class="hill" viewBox="0 0 340 170"><circle cx="254" cy="64" r="34" fill="var(--sun)"/><path d="M30 170 Q95 72 144 120 T254 109 T355 86V170" fill="var(--mount)" opacity=".6"/><path d="M62 170L172 69Q185 55 198 70L298 170" fill="var(--a)"/><path d="M184 64V16" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M186 16l44 11-44 13" fill="var(--four)"/><path d="M0 170Q45 121 98 131T196 140T340 101V170" fill="var(--mount)"/><path d="M145 171Q298 88 340 135V171" fill="var(--dark)"/><path d="M98 169Q210 130 169 110T185 65" fill="none" stroke="white" stroke-width="4" stroke-dasharray="5 8" stroke-linecap="round"/><g fill="white"><path d="M45 85q0-9 12-10q9-26 28-6q20-1 22 16Z"/><path d="M269 44Q270 37 278 37Q288 17 301 35Q314 35 315 44Z"/></g></svg></section>
-<p id="studioNote" style="font-size:13px;color:var(--mute);margin:14px 2px"></p></section><section id="tab-money" hidden><section class="card" id="records"></section>
+<section class="box panel recs">
+ <div class="row"><h2><i data-plus="bulb"></i>오늘의 글쓰기 추천</h2><span class="pill" id="ideaSource">분석 중</span></div>
+ <div class="suggest"><div aria-live="polite"><strong id="nextTitle"></strong><p id="nextWhy"></p></div><button type="button" id="moreTopics" disabled>다른 주제 보기 ↻</button></div>
+</section>
+<div class="statusLine" id="homeStatus"></div><p id="studioNote"  style="font-size:13px;color:var(--mute);margin:14px 2px"></p></section><section id="tab-money" hidden><section class="card" id="records"></section>
   <div class="report" id="report"></div>
   <div class="toprow">
     <h2 id="moneyTitle">수익</h2>
@@ -573,13 +637,13 @@ function summarize(rows,a,b){const m={};for(const r of rows){if(r.day<a||r.day>b
   o.views+=r.views||0;o.ad_clicks+=r.ad_clicks||0;o.revenue+=r.revenue||0;o.sc_clicks+=r.sc_clicks||0;o.impressions+=r.impressions||0;o._p+=(r.position||0)*(r.impressions||0)}
   const P2=Object.fromEntries(POSTS.map(p=>[p.channel+'|'+p.post_key,p]));
   return Object.entries(m).map(([k,o])=>({...o,title:P2[k]?.title||o.title,url:P2[k]?.url||null,position:o.impressions?o._p/o.impressions:null}))}
-const SUMC={};
+const SUMC={},failedReports=new Set();
 async function getSummary(a,b){const k=a+'~'+b;if(SUMC[k])return SUMC[k];
   if(TRIAL)return SUMC[k]=summarize(PSD,a,b);
-  const {data,error}=await sb.rpc('post_summary',{p_start:a,p_end:b});if(error){console.warn(error);return SUMC[k]=[]}return SUMC[k]=data.map(r=>({...r,views:+r.views||0,ad_clicks:r.ad_clicks==null?null:+r.ad_clicks,revenue:r.revenue==null?null:+r.revenue,sc_clicks:+r.sc_clicks||0,impressions:+r.impressions||0,position:r.position==null?null:+r.position}))}
+  const {data,error}=await sb.rpc('post_summary',{p_start:a,p_end:b});if(error){console.warn(error);failedReports.add(k);return SUMC[k]=[]}return SUMC[k]=data.map(r=>({...r,views:+r.views||0,ad_clicks:r.ad_clicks==null?null:+r.ad_clicks,revenue:r.revenue==null?null:+r.revenue,sc_clicks:+r.sc_clicks||0,impressions:+r.impressions||0,position:r.position==null?null:+r.position}))}
 async function getTerms(a,b){const k='t'+a+'~'+b;if(SUMC[k])return SUMC[k];
   if(TRIAL){const m={};for(const r of TSD){if(r.day<a||r.day>b)continue;const o=m[r.query]??={query:r.query,clicks:0,impressions:0,_p:0};o.clicks+=r.clicks;o.impressions+=r.impressions;o._p+=r.position*r.impressions}return SUMC[k]=Object.values(m).map(o=>({...o,position:o.impressions?o._p/o.impressions:null}))}
-  const {data,error}=await sb.rpc('term_summary',{p_start:a,p_end:b,p_limit:500});if(error){console.warn(error);return SUMC[k]=[]}return SUMC[k]=data.map(r=>({query:r.query,clicks:+r.clicks||0,impressions:+r.impressions||0,position:r.position==null?null:+r.position}))}
+  const {data,error}=await sb.rpc('term_summary',{p_start:a,p_end:b,p_limit:500});if(error){console.warn(error);failedReports.add(k);return SUMC[k]=[]}return SUMC[k]=data.map(r=>({query:r.query,clicks:+r.clicks||0,impressions:+r.impressions||0,position:r.position==null?null:+r.position}))}
 
 async function loadLive(){
   const rows=[];
@@ -600,8 +664,8 @@ async function loadLive(){
     LED.push(...r.data.map(x=>({...x,amount:+x.amount})));
     if(r.data.length<1000){ledgerOK=true;break}
   }
-  POSTS=[];const pSince=addDays(today,-430)+'T00:00:00';
-  for(let from=0;;from+=1000){const r=await sb.from('posts').select('channel,post_key,title,url,published_at').gte('published_at',pSince).order('published_at').range(from,from+999);if(r.error)break;POSTS.push(...r.data);if(r.data.length<1000)break}
+  POSTS=[];postsOK=true;const pSince=addDays(today,-430)+'T00:00:00';
+  for(let from=0;;from+=1000){const r=await sb.from('posts').select('channel,post_key,title,url,published_at').gte('published_at',pSince).order('published_at').range(from,from+999);if(r.error){postsOK=false;break}POSTS.push(...r.data);if(r.data.length<1000)break}
 }
 
 /* ---------- 기간 ---------- */
@@ -649,7 +713,7 @@ function renderMoney(){
   $('kpis').innerHTML=[
     ['기간 광고 수익',won(tot),`애드센스 ${usd(ads)} · 애드포스트 ${won(ap)}`],
     ['기간 순수익',won(nt),(lIn||lOut)?`기타 수입 ${won(lIn)} · 지출 ${won(lOut)}`:chg(nt,pnt)],
-    ['어제 수익',won(yv),chg(yv,dby).replace('앞 기간보다','그제보다')],
+    ['어제 수익',won(yv),chg(yv,dby).replace('앞 기간보다','전일 대비')],
     ['기간 조회수',num(vis),chg(vis,pvis)]
   ].map(([a,b,c])=>`<div class="kpi"><small>${a}</small><b>${b}</b><span>${c}</span></div>`).join('');
   $('moneyTitle').textContent=`수익 · ${rangeLabel(days)}`;
@@ -900,7 +964,7 @@ function renderReport(){
   const mood=pAvg==null?'':pAvg>=20?'평소보다 잘 나온 하루였어요.':pAvg<=-20?'평소보다 낮은 하루였어요.':'평소와 비슷한 하루였어요.';
   const lead=`어제 수익은 <b>${won(y)}</b>, ${mood}`;
   const sum=[];
-  sum.push({c:'',t:`애드센스 <b>${usd(ya)}</b> · 애드포스트 <b>${won(yp)}</b> — 전체 수익은 그제보다 ${chgTxt(pct(y,dby))||'–'}, 지난 2주 평균(${won(avgRev)})보다 ${chgTxt(pAvg)||'–'}`});
+  sum.push({c:'',t:`애드센스 <b>${usd(ya)}</b> · 애드포스트 <b>${won(yp)}</b> — 전체 수익은 전일 대비 ${chgTxt(pct(y,dby))||'–'}, 지난 2주 평균(${won(avgRev)})보다 ${chgTxt(pAvg)||'–'}`});
   if(nd)sum.push({c:'',t:`이번 달 ${nd}일 동안 <b>${won(mt)}</b>${lm?` — 지난달 같은 기간(${won(lm)})보다 ${chgTxt(pct(mt,lm))}`:''}. 이 속도면 이번 달 약 <b>${won(proj)}</b>`});
   const rpmY=val('adsense','rpm',yest),rpmA=avg('adsense','rpm',base);
   if(rpmY!=null&&rpmA){const p=pct(rpmY,rpmA);sum.push({c:p<=-30?'warn':'',t:`애드센스 1,000뷰당 수익(RPM) <b>${usd(rpmY)}</b> — 평소(${usd(rpmA)}) ${chgTxt(p)}`})}
@@ -1074,11 +1138,11 @@ $('board').addEventListener('drop',async e=>{
 let TAB='money';
 const TABS=['home','money','posts','cal','health','ideas'];
 
-const icons={home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',wallet:'M4 4h14v4M4 4a2 2 0 0 0 0 4h17v13H4q-2 0-2-2V6M21 12h-6v5h6M17 14.5h.2',bar:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 16h2m4 0h2',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',bulb:'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9ZM10 21h4',edit:'M13 4H3v17h17V11M18 2l4 4-11 11H7v-4Z',menu:'M3 6h18M3 12h18M3 18h18',down:'M7 10l5 5 5-5',more:'M4 12h1m6 0h1m6 0h1',card:'M2 5h20v14H2zM2 10h20M6 15h4',trend:'M2 18l7-7 4 4 8-10M14 5h7v7',people:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21a8 7 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 6'}
+const icons={crown:'M3 6l5 5 4-7 4 7 5-5-2 12H5zM6 21h12',home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',wallet:'M4 4h14v4M4 4a2 2 0 0 0 0 4h17v13H4q-2 0-2-2V6M21 12h-6v5h6M17 14.5h.2',bar:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 16h2m4 0h2',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',bulb:'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9ZM10 21h4',edit:'M13 4H3v17h17V11M18 2l4 4-11 11H7v-4Z',menu:'M3 6h18M3 12h18M3 18h18',down:'M7 10l5 5 5-5',more:'M4 12h1m6 0h1m6 0h1',card:'M2 5h20v14H2zM2 10h20M6 15h4',trend:'M2 18l7-7 4 4 8-10M14 5h7v7',people:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21a8 7 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 6'}
 const icon=k=>'<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 
 
-let ledgerOK=TRIAL;
+let ledgerOK=TRIAL,postsOK=TRIAL;
 document.querySelectorAll('#nav button,#nav a').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',icon(['home','wallet','bar','cal','user','bulb','edit'][i])));
 const hasAd=d=>['adsense','adpost'].some(k=>val(k,'earnings',d)!=null);
 const pvCount=d=>CH.filter(c=>val(c.source,'pageviews',d)!=null).length;
@@ -1112,10 +1176,10 @@ function renderHome(){
  one('.stats').innerHTML=studioVals(yest).map((v,i)=>{
  const [key,p,c,a]=[['wallet','light','dark','a'],['card','p2','c2','second'],['trend','p3','c3','third'],['bar','p4','c4','four']][i];
  const before=prev[i],diff=v-before;
- const label=v==null?((i===1||i===2)&&!ledgerOK?'장부 확인 필요':'수집 대기'):before==null?'비교 기록 없음':!diff?'그제와 동일':'그제보다 '+(diff>0?'+':'−')+(before>0?(Math.abs(diff/before)*100).toFixed(1)+'%':pretty(Math.abs(diff),i));
+ const label=i===3&&v!=null&&before!=null&&CH.some(c=>(val(c.source,'pageviews',yest)==null)!==(val(c.source,'pageviews',addDays(yest,-1))==null))?'전일과 집계 범위 다름':v==null?((i===1||i===2)&&!ledgerOK?'장부 확인 필요':'수집 대기'):before==null?'비교 기록 없음':!diff?'전일과 동일':'전일 대비 '+(diff>0?'+':'−')+(before>0?(Math.abs(diff/before)*100).toFixed(1)+'%':pretty(Math.abs(diff),i));
  const w=week.map(x=>x[i]),lo=Math.min(...w),hi=Math.max(...w);
  const path=w.map((x,j)=>(2+j*13)+','+(34-29*(x-lo)/(hi-lo||1))).join(' ');
- const spark=hi>lo&&!w.includes(null)?'<svg class="spark" viewBox="0 0 84 38"><polyline points="'+path+'" fill="none" stroke="var(--'+a+')" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>':'';
+ const spark=(i!==3||weekDays.every(d=>pvCount(d)===CH.length))&&hi>lo&&!w.includes(null)?'<svg class="spark" viewBox="0 0 84 38"><polyline points="'+path+'" fill="none" stroke="var(--'+a+')" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>':'';
  return '<div class="stat" style="--p:var(--'+p+');--c:var(--'+c+')"><div class="statTitle"><i>'+icon(key)+'</i>'+studioNames[i]+(i===3&&pvCount(yest)<CH.length?'<em>'+pvCount(yest)+'/'+CH.length+'채널</em>':best[i]?.record?'<em>🏆 신기록</em>':'')+'</div><strong>'+pretty(v,i)+'</strong><small>'+label+'</small>'+spark+'</div>';
  }).join('');
  const days=[];for(let d=today.slice(0,8)+'01';d<today;d=addDays(d,1))days.push(d);
@@ -1125,8 +1189,134 @@ function renderHome(){
  $('mixData').innerHTML='<div class="ring" style="background:'+bg+'"><div><span class="note">총 수익</span><strong>'+pretty(known?total:null,0)+'</strong></div></div><div class="sources">'+['애드센스','애드포스트'].map((name,i)=>'<div class="source"><span><i class="dot '+(i?'other':'')+'"></i>'+name+'</span><b>'+(days.some(d=>val(i?'adpost':'adsense','earnings',d)!=null)?(i?pretty(ap,i):usd(ads)):'–')+'</b><strong>'+(total?(i?100-pct:pct)+'%':'–')+'</strong></div>').join('')+'</div>';
  const g=Number(SET.goal),progress=g>0&&known?Math.round(total/g*100):0;
  $('targetData').innerHTML='<h2>이번 달 수익 목표 '+(g>0&&known?'<span class="badge">'+progress+'% 달성</span>':'')+'</h2><p><b>'+pretty(known?total:null,0)+'</b> / '+(g>0?pretty(g,0):'목표 미설정')+'</p><div class="track"><div style="width:'+Math.min(100,progress)+'%"></div></div><div class="row"><a class="note" href="#money">수익 메뉴에서 목표 설정 →</a><b>'+(g>0&&known?(total>=g?'목표 달성!':pretty(g-total,0)+' 남았어요'):'')+'</b></div>';
+ const covered=days.filter(hasAd).length,lastDay=new Date(parse(today).getFullYear(),parse(today).getMonth()+1,0).getDate();
+ const avg=covered?total/covered:null;
+ $('targetData').insertAdjacentHTML('beforeend','<div class="forecast">월말 예상 광고 수익 <b>'+pretty(avg==null?null:avg*lastDay,0)+'</b></div><div class="note">'+(covered?'수집된 '+covered+'일의 하루 평균 '+pretty(avg,0)+' 기준':'이번 달 수익 수집 대기')+'</div>');
+ renderTodayGoals();drawHomeWeek();showCollection();loadHomePosts();
  $('studioNote').textContent='어제 조회수 '+pvCount(yest)+'/'+CH.length+'개 채널 합산 · 순수익은 광고 수익과 기타 수입에서 지출을 뺀 금액이에요. '+fxText();
 }
+document.querySelectorAll('[data-plus]').forEach(el=>el.innerHTML=icon(el.dataset.plus));
+const weekDays=Array.from({length:7},(_,i)=>addDays(yest,i-6));
+const skipLines=new Set();
+let activeIndex=6;
+const sourceId=ch=>ch==='wp'?'ga4':ch;
+const channelLabel=ch=>chName(ch).replace(/\s*블로그$/,'').trim()||chName(ch);
+const homeColor=ch=>['#2468ed','#07996b','#8650d5','#ce5041','#b77702'][Math.max(0,CH.findIndex(c=>c.source===sourceId(ch)))%5];
+const shortDay=d=>Number(d.slice(5,7))+'.'+d.slice(8);
+const issues=()=>H.collector?.errors||[];
+function channelState(ch){
+ const match=issues().filter(e=>(e.step||'').includes(chName(ch)));
+ return match.some(e=>/일시 중지|보호조치/.test(e.message))?'수집 중지':match.some(e=>/로그인|접근 불가/.test(e.message))?'로그인 확인':match.length?'통계 확인':'';
+}
+function renderTodayGoals(){
+ const goals=postGoals(),list=byDay()[today]||[],chs=postChans().filter(c=>goals[c]>0).sort((a,b)=>Number(a==='wp')-Number(b==='wp'));
+ let total=0,done=0;
+ const html=chs.map(c=>{
+   const n=list.filter(p=>p.channel===c).length,g=Number(goals[c]);
+   total+=g;done+=Math.min(g,n);
+   const color=homeColor(c);
+   const bar=g<=12?Array.from({length:g},(_,i)=>'<i style="background:'+(i<n?color:'var(--line)')+'"></i>').join(''):'<span style="width:'+Math.min(100,n/g*100)+'%;background:'+color+'"></span>';
+   return '<div class="task"><span>'+esc(channelLabel(c))+'</span><div class="segments" style="'+(g<=12?'background:none':'')+'">'+bar+'</div><b>'+n+'/'+g+'</b></div>';
+ }).join('');
+ const pct=total?Math.round(done/total*100):0;
+ const missing=!postsOK||issues().some(e=>/발행 기록/.test(e.step));
+ $('progressToday').innerHTML=missing?'<div class="emptyRank">발행 기록을 확인할 수 없어요.</div>':!total?'<div class="emptyRank">발행 달력에서 목표를 설정해 주세요.</div>':
+ '<div class="summary"><div class="circle" style="background:conic-gradient(var(--a) '+pct+'%,var(--light) 0)"><b>'+pct+'%</b></div><div><strong>'+done+' / '+total+'편</strong><p>'+(done===total?'모든 채널의 목표를 달성했어요!':'목표까지 '+(total-done)+'편 남았어요.')+'</p></div></div>'+html+'<div class="note" style="margin-top:14px">마지막 수집까지 확인된 발행 글 기준</div>';
+}
+function drawHomeWeek(){
+ const svg=$('weeklyChart'),w=svg.clientWidth||330,l=w<360?40:48,end=w-17;
+ const day=weekDays[activeIndex],x=i=>l+(end-l)*i/6;
+ $('weekRange').textContent=shortDay(weekDays[0])+' – '+shortDay(yest);
+ const shown=CH.filter(c=>!skipLines.has(c.source));
+ const values=shown.map(c=>weekDays.map(d=>val(c.source,'pageviews',d)));
+ const max=Math.max(4,axisMax(Math.max(0,...values.flat().filter(Number.isFinite))));
+ const y=v=>138-v/max*120;
+ const filters=$('weekFilters');
+ if(!filters.childElementCount){
+   CH.forEach((c,i)=>{
+    const el=document.createElement('button');el.type='button';
+    el.innerHTML='<i class="dot" style="background:'+homeColor(c.source)+'"></i>'+esc(channelLabel(c.source==='ga4'?'wp':c.source))+' <b></b>';
+    el.onclick=()=>{
+     if(skipLines.has(c.source))skipLines.delete(c.source);
+     else if(CH.length-skipLines.size>1)skipLines.add(c.source);
+     else skipLines.clear();
+     drawHomeWeek();
+    };
+    filters.appendChild(el);
+   });
+ }
+ Array.from(filters.children).forEach((el,i)=>{
+   const c=CH[i];el.setAttribute('aria-pressed',String(!skipLines.has(c.source)));
+   el.querySelector('b').textContent=num(val(c.source,'pageviews',day));
+ });
+ let html='';
+ for(let i=0;i<=4;i++){
+  const v=max*i/4;
+  html+='<path d="M'+l+' '+y(v)+'H'+end+'" stroke="#dfe7f3" stroke-dasharray="4 3"/><text x="'+(l-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+short(v)+'</text>';
+ }
+ html+='<path d="M'+x(activeIndex)+' 10V138" stroke="#9eb3d6"/>';
+ values.forEach((a,k)=>{
+   const color=homeColor(shown[k].source);
+   const path=a.map((v,i)=>v==null?'':(i&&a[i-1]!=null?'L':'M')+x(i)+' '+y(v)).join('');
+   if(path)html+='<path d="'+path+'" fill="none" stroke="'+color+'" stroke-width="3" stroke-linejoin="round"/>';
+   a.forEach((v,i)=>{if(v!=null)html+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(activeIndex===i?5:3.5)+'" stroke="white" stroke-width="1.5" fill="'+color+'"/>'});
+ });
+ weekDays.forEach((d,i)=>{html+='<text x="'+x(i)+'" y="159" text-anchor="middle">'+Number(d.slice(8))+'일</text>'});
+ svg.setAttribute('viewBox','0 0 '+w+' 168');
+ svg.innerHTML='<g font-size="12" fill="#506987">'+html+'</g>';
+ const valid=values.map(a=>a[activeIndex]).filter(Number.isFinite);
+ const label=shortDay(day)+' · '+(valid.length?num(valid.reduce((a,b)=>a+b,0))+'회':'기록 없음')+' · '+valid.length+'/'+shown.length+'채널';
+ $('weekValue').textContent=label+'  ·  날짜를 눌러 확인';
+ svg.setAttribute('aria-valuenow',activeIndex+1);svg.setAttribute('aria-valuetext',label);
+ svg.onclick=e=>{activeIndex=Math.max(0,Math.min(6,Math.round((e.clientX-svg.getBoundingClientRect().left-l)*6/(end-l))));drawHomeWeek()};
+ svg.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();activeIndex=Math.max(0,Math.min(6,activeIndex+(e.key==='ArrowLeft'?-1:1)));drawHomeWeek()}};
+}
+function showCollection(){
+ const cl=H.collector,err=issues(),flags=CH.map(c=>[c.name,channelState(c.source)]).filter(a=>a[1]);
+ const status=flags.map(([name,state])=>name+' '+state);
+ if(err.some(e=>!flags.some(([name])=>e.step?.includes(name))))status.push('수집 오류 확인');
+ const ok=cl?.ran&&!err.length;
+ $('homeStatus').innerHTML='<i class="dot" style="background:'+(ok?'var(--third)':'var(--second)')+'"></i><span>'+esc(cl?.ran?'마지막 수집 '+fmtTime(cl.ran):'아직 수집 기록이 없어요.')+'</span><a href="#health" class="'+(ok?'pill':'alert')+'">'+esc(status.join(' · ')||(ok?'수집 완료':'계정 관리'))+' ↗</a>';
+}
+let homeInsights=null,topicIndex=0;
+function loadHomePosts(){
+ if(homeInsights)return;
+ const empty=msg=>'<div class="emptyRank">'+msg+'</div>';
+ $('bestPosts').innerHTML=$('risingPosts').innerHTML=empty('글별 조회수를 확인하고 있어요.');
+ const prior=addDays(yest,-1);
+ homeInsights=Promise.allSettled([getSummary(yest,yest),getSummary(prior,prior),getTerms(addDays(yest,-6),yest)]).then(results=>{
+  const [latest,older,terms]=results.map(x=>x.value||[]);
+  const key=r=>JSON.stringify([r.channel,r.post_key]);
+  const before=new Map(older.filter(r=>r.views>0).map(r=>[key(r),r.views]));
+  const top=latest.filter(r=>r.views>0).sort((a,b)=>b.views-a.views);
+  const rising=top.filter(r=>before.has(key(r))&&before.get(key(r))<r.views).map(r=>({...r,prev:before.get(key(r)),delta:(r.views/before.get(key(r))-1)*100})).sort((a,b)=>b.delta-a.delta||b.views-a.views);
+  const rate=r=>r.delta<0.1?'0.1% 미만':'+'+Number(r.delta.toFixed(1))+'%';
+  function cards(list,rise){
+   return list.slice(0,5).map((r,i)=>'<div class="rank"><i>'+(i+1)+'</i><div>'+postLink(r)+'<small style="color:'+homeColor(r.channel)+'">'+esc(channelLabel(r.channel))+(rise?' · '+num(r.prev)+' → '+num(r.views)+'회':'')+'</small></div><b>'+(rise?esc(rate(r)):num(r.views)+'회')+'</b></div>').join('');
+  }
+  const failed=failedReports.has(yest+'~'+yest);
+  $('bestPosts').innerHTML=failed?empty('어제 글별 조회수를 불러오지 못했어요.'):cards(top,false)||empty('어제 조회수가 있는 글이 아직 없어요.');
+  $('risingPosts').innerHTML=failed||failedReports.has(prior+'~'+prior)?empty('비교할 조회수를 불러오지 못했어요.'):cards(rising,true)||empty('이틀 모두 조회 기록이 있는 글 중 조회수가 늘어난 글이 아직 없어요.');
+  const suggestions=[];
+  const search=terms.filter(t=>t.query&&t.impressions>0).sort((a,b)=>b.clicks-a.clicks||b.impressions-a.impressions);
+  const addSearch=t=>suggestions.push(['구글 검색어','“'+t.query+'” 질문에 한눈에 답하는 글','최근 7일 구글 검색 노출 '+num(t.impressions)+'회, 클릭 '+num(t.clicks)+'회예요. '+(t.clicks?'검색한 사람이 다음으로 궁금해할 내용을 문답으로 정리해 보세요.':'검색어를 제목에 넣고 첫 문단에 핵심 답변을 적어 보세요.')]);
+  const title=r=>r.title||r.post_key;
+  if(top.length)suggestions.push(['인기글','“'+title(top[0])+'” 후속편',channelLabel(top[0].channel)+'에서 어제 '+num(top[0].views)+'회로 가장 많이 읽혔어요. 독자가 바로 따라 할 수 있는 체크리스트로 이어 보세요.']);
+  if(search.length)addSearch(search[0]);
+  for(const r of rising.slice(0,3))suggestions.push(['급상승','“'+title(r)+'”에서 자주 묻는 질문 3가지','조회수가 '+num(r.prev)+'회에서 '+num(r.views)+'회로 늘었어요. 본문에 없는 구체적인 사례를 곁들여 보세요.']);
+  for(const t of search.slice(1,4))addSearch(t);
+  for(const r of top.slice(1,4))suggestions.push(['인기글','“'+title(r)+'” 초보자 가이드','어제 '+num(r.views)+'회 읽혔어요. 처음 접하는 독자를 위해 어려운 용어와 흔한 실수를 정리해 보세요.']);
+  function paint(){
+    const [tag,title,why]=suggestions[topicIndex]||['수집 대기','추천할 주제를 찾고 있어요.','조회수나 검색어가 수집되면 여기에 표시돼요.'];
+    $('ideaSource').textContent=tag;$('nextTitle').textContent=title;$('nextWhy').textContent=why;
+  }
+  $('moreTopics').disabled=suggestions.length<2;
+  $('moreTopics').onclick=()=>{topicIndex=(topicIndex+1)%suggestions.length;paint()};
+  paint();
+ }).catch(()=>{homeInsights=null;$('bestPosts').innerHTML=$('risingPosts').innerHTML=empty('글 성과를 불러오지 못했어요.');$('ideaSource').textContent='확인 필요'});
+}
+
+
 const mobileIcons={home:icons.home,
  brand:'M4 19V12M11 19V8M18 19V4M3 19h2M10 19h2M17 19h2',
  menu:'M3 6h18M3 12h18M3 18h18',close:'M6 6l12 12M18 6L6 18',
