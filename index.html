@@ -168,6 +168,12 @@ main{max-width:1240px;margin:auto;padding:20px}
 #kw-check{overflow-wrap:anywhere}
 #kw-import{max-width:100%}
 
+#tab-keywords .kw-manual{display:grid;gap:9px;background:#eef5ff;padding:14px;border-radius:16px;margin:12px 0;overflow-wrap:anywhere}
+#tab-keywords .kw-manual button{width:100%;min-height:48px;font-weight:750;white-space:normal}
+#tab-keywords .kw-manual small{color:#495d79;line-height:1.55;font-size:13px}
+#tab-keywords .kw-manual [role=status]{color:#16418c;font-size:14px;line-height:1.55}
+#tab-keywords .kw-manual [role=status]:empty{display:none}
+
 </style>
 <!-- /KWCSS -->
 <section id="tab-keywords" hidden></section>
@@ -1620,7 +1626,7 @@ function keywordWorkspace(uid){
  <div id="kw-validation" class="kw-muted"></div>
  <details><summary>파일 형식과 저장 안내</summary><p>UTF-8 CSV의 keyword 또는 키워드 열을 읽어요. 제목 행이 없으면 첫 열을 사용해요. JSON은 문자열 배열 또는 keyword 속성이 있는 객체 배열을 사용하세요. 이번 단계는 키워드 열만 가져와요.</p>
  <p>입력 중인 목록은 이 브라우저에 임시 저장해요. 분석을 시작하면 내 계정에 저장을 시도해요. 인증키나 개인정보는 입력하지 마세요.</p></details>
- <button id="kw-run" disabled class="kw-btn primary" data-act="run">기초 분석 시작</button>
+ <button id="kw-run" disabled class="kw-btn primary" data-act="run">키워드 등록 · 기초 분석</button>
  <details><summary>월 검색량 · 관심도 파일 연결</summary>
  <p>등록한 키워드와 같은 이름으로 한 줄에 한 출처씩, 최대 30행을 가져와요. 이전 기록은 이력에 남아요.</p>
  <p>출처 · 네이버 검색광고 / Google Ads / 네이버 데이터랩 / Google Trends / 서핑</p>
@@ -1631,7 +1637,10 @@ function keywordWorkspace(uid){
  <div id="kw-progress"  role="status"></div>
  </div>
  <div class="card"><div class="kw-row"><h3>최근 분석</h3>${btn('archive','보관함 열기 →','ghost')}</div>
- <p class="kw-muted">분류와 제목 중복을 검사해요. 검색량은 상세에서 입력하거나 아래에 자료를 가져오세요. 광고 경쟁은 자연검색 순위와 달라요.</p>
+ <p class="kw-muted">아래 목록에서 체크한 키워드만 수집해요. 체크하지 않으면 최근 등록한 묶음 전체를 조회해요.</p>
+ <div class="kw-manual"><button type="button" class="kw-btn primary" data-act="collect" id="kw-collect">네이버 검색량 수집</button>
+ <small>버튼을 누를 때만 네이버 검색광고로 전송해요. 최근 7일 내 조회 결과는 다시 사용해요.</small>
+ <div role="status" id="kw-collect-note"></div></div>
  <div id="kw-recent"></div></div></section>
  <section id="kw-pane1" hidden><div class="card"><h3>작성 후보</h3>
  <div id="kw-funnel"></div>
@@ -1646,6 +1655,9 @@ function keywordWorkspace(uid){
  <select id="kw-type" aria-label="세부 주제">${opts(['모든 분류',...types])}</select>
  </div>
  <div class="kw-row"><span id="kw-match" class="kw-muted"></span>${btn('clear','선택 해제','ghost')}</div>
+ <div class="kw-manual"><button type="button" class="kw-btn primary" data-act="collect-picked" id="kw-collect-picked">선택 검색량 수집</button>
+ <small>필터 밖의 선택 항목도 포함해요. 최대 30개 · 네이버 검색광고</small>
+ <div role="status" id="kw-picked-note"></div></div>
  <div id="kw-list"></div></div></section>
  <section id="kw-pane3" hidden><div class="card"><div class="kw-row"><h3>내 사이트 검색 성과</h3><a href="#posts">글 성과 ↗</a></div>
  <p class="kw-muted">어제까지 30일 · Search Console 검색어와 띄어쓰기를 제외하고 일치하는 기록이에요. 전체 시장 검색량과 다릅니다.</p>
@@ -1738,7 +1750,58 @@ function keywordWorkspace(uid){
   q('list').innerHTML=cards(arr.slice(0,pageSize),'조건에 맞는 키워드가 없어요.')+(arr.length>pageSize?btn('more','더 보기'):'');
   host.querySelector('[data-act=again]').disabled=busy||syncing||!selected().length;
  }
+ let collecting=false;
+ const reportCollect=msg=>{q('collect-note').textContent=msg;q('picked-note').textContent=msg};
+ function targets(picked){
+  if(picked)return selected();
+  const all=batch.map(id=>records.get(id)).filter(Boolean),checked=all.filter(r=>chosen.has(r.id));
+  return checked.length?checked:all;
+ }
+ function collectButtons(){
+  for(const picked of [false,true]){
+   const button=q(picked?'collect-picked':'collect'),arr=targets(picked),n=arr.length;
+   const label=picked||arr.some(r=>chosen.has(r.id))?'선택':'최근';
+   button.textContent=collecting?'수집 중…':n?label+' '+n+'개 · 네이버 검색량 수집':'네이버 검색량 수집';
+   button.disabled=TRIAL||!ready||syncing||busy||collecting||!n||n>30;
+  }
+ }
+ async function collect(picked){
+  if(TRIAL||!ready||syncing||busy||collecting)return;
+  const arr=targets(picked);
+  if(!arr.length||arr.length>30)return;
+  if(pending().length){reportCollect('먼저 위쪽의 계정 저장 재시도를 눌러 주세요.');return}
+  const ids=arr.map(r=>r.id);
+  const invalid=ids.filter(k=>!/^[가-힣a-z0-9]{1,100}$/.test(k)||!/[가-힣a-z]/.test(k)||/\d{9}|sbsecret|ghp|sk[a-z0-9]{16}|[a-z0-9]{32}|비밀번호|비밀키|인증번호/.test(k));
+  if(invalid.length){reportCollect('조회할 수 없는 항목 '+invalid.length+'개 · 개인정보와 기호를 제외한 한글, 영문, 숫자 키워드만 선택하세요.');return}
+  const messages={owner:'연결한 계정으로 로그인하세요.',login:'로그인을 확인하세요.',invalid:'키워드 형식을 확인하세요.',unregistered:'계정 저장 후 다시 시도하세요.',limit:'네이버 호출 한도에 도달했어요. 나중에 다시 시도하세요.',config:'네이버 연결 설정을 확인하세요.',naver_auth:'네이버 인증 정보를 확인하세요.',storage:'저장 권한을 확인하세요.',network:'연결을 확인한 후 다시 시도하세요.',provider:'네이버 응답을 확인할 수 없어요.'};
+  let saved=0,cached=0,missing=[],error='';
+  collecting=true;busy=true;collectButtons();inspect();syncLabel('검색량 수집 중');
+  save('manual',{ids,at:Date.now()});
+  try{
+   for(let i=0;i<ids.length;i+=5){
+    reportCollect('검색량 수집 중 · '+i+' / '+ids.length+'개 처리 · 이 화면을 열어 두세요.');
+    const chunk=ids.slice(i,i+5);
+    const {data,error:err}=await sb.functions.invoke('naver-keywords',{body:{ids:chunk}});
+    if(err){error=({401:'login',403:'owner',400:'unregistered',429:'limit'})[err.context?.status]||'network';break}
+    for(const k of chunk){
+     const status=data?.results?.[k];
+     if(status==='saved')saved++;
+     else if(status==='cached')cached++;
+     else if(status==='missing')missing.push(records.get(k)?.word||k);
+     else error=data?.error||'network';
+    }
+    if(error||data?.error){error=error||data.error;break}
+   }
+  }catch{error='network'}
+  finally{
+   busy=false;collecting=false;save('manual',null);
+   await sync();
+   const n=ids.length-saved-cached-missing.length;
+   reportCollect('신규 저장 '+saved+'개 · 기존 결과 '+cached+'개'+(missing.length?' · 미확인 '+missing.length+'개 ('+missing.join(', ')+')':'')+(error?' · 미완료 '+n+'개. '+(messages[error]||messages.network):''));
+  }
+ }
  function refresh(){
+  collectButtons();
   inspect();list();
   const latest=batch.map(id=>records.get(id)).filter(Boolean);
   q('recent').innerHTML=cards(latest,'목록을 붙여넣고 기초 분석을 시작하세요.');
@@ -1856,6 +1919,7 @@ function keywordWorkspace(uid){
     progress.textContent='제목과 분류 확인 중 · '+changes.length+' / '+work.items.length;
     if(changes.length%4===0)await new Promise(done=>setTimeout(done,18));
    }
+   reportCollect(TRIAL?'체험 모드에서는 실제 수집을 실행하지 않아요.':'');
    if(changes.length)commit(changes,work.again?'기초 재분석':'기초 분석');
    batch=work.items.map(p=>p.id);save('batch',batch);
    if(!work.again&&q('text').value===work.original){q('text').value='';save('draft','')}
@@ -1927,6 +1991,8 @@ function keywordWorkspace(uid){
   if(el.dataset.tabIndex!=null){switchTo(+el.dataset.tabIndex);return}
   const r=records.get(el.closest('article')?.dataset.id);
   switch(el.dataset.act){
+   case 'collect':await collect(false);break;
+   case 'collect-picked':await collect(true);break;
    case 'archive':switchTo(2);host.scrollIntoView({block:'start'});break;
    case 'retry':say('');await sync();break;
    case 'run':run(false);break;
@@ -1940,6 +2006,8 @@ function keywordWorkspace(uid){
   }
  });
  switchTo(0);
+ if(load('manual',null))reportCollect('이전에 진행 중이던 요청이 있어요. 저장된 결과를 확인하고 필요한 항목만 다시 수집하세요.');
+ if(TRIAL)reportCollect('체험 모드에서는 실제 수집을 실행하지 않아요.');
  sync().then(()=>{if(load('job',null))q('progress').innerHTML='중단된 분석이 있어요. '+btn('resume','이어서 분석')});
  return ()=>{switchTo(0);if(!busy&&!syncing)sync()};
 }
