@@ -140,6 +140,14 @@ main{max-width:1240px;margin:auto;padding:20px}
 #tab-keywords #kw-picked-count{font-size:13px;color:var(--acc)}
 #tab-keywords #kw-delete{margin-left:auto}
 #tab-keywords #kw-delete .kw-btn{font-size:14px;padding:8px 10px}
+#tab-keywords .kw-library{margin:12px 0 6px;gap:6px}
+#tab-keywords .kw-library label{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer;font-size:14px;font-weight:700}
+#tab-keywords #kw-library-count{color:var(--acc);font-size:13px}
+#tab-keywords #kw-library-delete{margin-left:auto;font-size:14px;padding:8px 10px}
+#kw-bin{margin:10px 0;background:#f4f7fd;padding:0 12px;border-radius:12px}
+#kw-bin summary{cursor:pointer;line-height:44px;font-weight:700;font-size:14px}
+#kw-bin-items .kw-row{padding:8px 0;border-top:1px solid #dce5f2;margin-top:6px}
+#kw-bin-items span{flex:1;min-width:0;overflow-wrap:anywhere}
 #tab-keywords .kw-btn,#tab-keywords #kw-sync{border-radius:11px;padding:9px 13px}
 #tab-keywords #kw-sync,#tab-keywords .ghost{background:var(--field);font-size:13px}
 #tab-keywords #kw-run,#kw-form [type=submit]{min-height:50px;width:100%;font-size:16px;margin-top:8px}
@@ -1663,7 +1671,11 @@ function keywordWorkspace(uid){
  <select id="kw-state" aria-label="작성 상태">${opts(['모든 상태',...stages])}</select>
  <select id="kw-type" aria-label="세부 주제">${opts(['모든 분류',...types])}</select>
  </div>
+ <div class="kw-row kw-library">
+ <label><input id="kw-library-all" type="checkbox" aria-label="보관함 검색 결과 전체 선택">전체 선택 <span id="kw-library-count"></span></label>
+ <button type="button" id="kw-library-delete" class="kw-btn ghost kw-remove" data-act="library-delete" disabled>선택 삭제</button></div>
  <div class="kw-row"><span id="kw-match" class="kw-muted"></span>${btn('clear','선택 해제','ghost')}</div>
+ <details id="kw-bin" hidden><summary></summary><div id="kw-bin-items"></div></details>
  <div class="kw-manual"><button type="button" class="kw-btn primary" data-act="collect-picked" id="kw-collect-picked">선택 검색량 수집</button>
  <small>필터 밖의 선택 항목도 포함해요. 최대 30개 · 네이버 검색광고</small>
  <div role="status" id="kw-picked-note"></div></div>
@@ -1684,11 +1696,25 @@ function keywordWorkspace(uid){
   }
   return found;
  }
- let batchKey='',removed=[];
+ let batchKey='',removed=[],trash=new Map(),archiveResults=[];
  function merged(){
   const all=new Map(remote);for(const e of events())if(!all.has(e.key))all.set(e.key,e);
   const ordered=[...all.values()].sort((a,b)=>a.at-b.at||a.key.localeCompare(b.key));
   records=fold(ordered);
+  // Keep original records and their history intact. Only move visibility between lists.
+  const deleted=new Set();
+  for(const e of ordered){
+   if(!Array.isArray(e.archiveIds))continue;
+   for(const id of e.archiveIds){
+    if(e.kind==='보관함 삭제')deleted.add(id);
+    if(e.kind==='보관함 복원')deleted.delete(id);
+   }
+  }
+  trash=new Map();
+  for(const id of deleted){
+   if(!records.has(id))continue;
+   trash.set(id,records.get(id));records.delete(id);chosen.delete(id);
+  }
   const last=ordered.filter(e=>e.changes.some(p=>p.check)).at(-1);
   batchKey=last?.key||'';
   removed=[];
@@ -1701,7 +1727,7 @@ function keywordWorkspace(uid){
      if(e.kind==='최근 목록 복원')hidden.delete(id);
     }
    }
-   const ids=last.changes.map(p=>p.id);
+   const ids=last.changes.map(p=>p.id).filter(id=>records.has(id));
    batch=ids.filter(id=>!hidden.has(id));
    removed=ids.filter(id=>hidden.has(id));
   }
@@ -1741,15 +1767,17 @@ function keywordWorkspace(uid){
    try{merged();refresh()}catch{ready=false;say('기기 저장소를 열 수 없어요. 브라우저의 데이터 저장 설정을 확인하세요.',true)}
   }
  }
- function commit(changes,kind,recent){
-  const key=prefix+crypto.randomUUID(),e={key,version:'3.1',at:Date.now(),kind,changes,recent};
+ function commit(changes,kind,recent,archiveIds){
+  const key=prefix+crypto.randomUUID(),e={key,version:'3.1',at:Date.now(),kind,changes,recent,archiveIds};
   if(!save('event:'+key,e))throw Error('저장 공간이 부족해요. 입력을 유지했어요. 공간을 확보하고 다시 시도하세요.');
   merged();
  }
  function inspect(){
-  const v=prepare(q('text').value,records);
+  const v=prepare(q('text').value,{has:id=>records.has(id)||trash.has(id)});
+  const inTrash=v.existing.filter(id=>trash.has(id)).length;
   q('count').textContent='신규 '+v.fresh.length+' / '+limit;
   q('validation').textContent=[v.dupes.length?'중복 '+v.dupes.length+'줄 제외':'',v.existing.length?'이미 보관한 키워드 '+v.existing.length+'개 유지':'',v.bad.length?'수정할 줄 '+v.bad.slice(0,10).join(', ')+' · 문자 포함 100자 이내로 입력하세요.':'',v.fresh.length>limit?'한 번에 '+limit+'개까지 등록하세요.':''].filter(Boolean).join(' · ');
+  if(inTrash)q('validation').textContent+=' · 휴지통에 있는 '+inTrash+'개는 보관함에서 복원해 주세요.';
   q('run').disabled=!ready||busy||syncing||!v.fresh.length||v.bad.length>0||v.fresh.length>limit;
   return v;
  }
@@ -1770,9 +1798,18 @@ function keywordWorkspace(uid){
  function list(){
   const text=norm(q('search').value),p=q('platform').selectedIndex,st=q('state'),type=q('type');
   const arr=[...records.values()].reverse().filter(r=>[r.word,...Object.values(r.group||{})].some(z=>norm(z).includes(text))&&(!type.selectedIndex||r.group?.type===type.value)&&(!st.selectedIndex||(!p?[r.naver,r.wp]:[p===1?r.naver:r.wp]).some(x=>x.state===st.value))).sort((a,b)=>b.at-a.at);
-  q('match').textContent=arr.length+'개 표시 대상 · '+selected().length+'개 선택';
+  archiveResults=arr.map(r=>r.id);
+  const n=archiveResults.filter(id=>chosen.has(id)).length,outside=selected().length-n;
+  const all=q('library-all');
+  all.disabled=!arr.length;
+  all.checked=n>0&&n===arr.length;
+  all.indeterminate=n>0&&n<arr.length;
+  q('library-count').textContent=n+' / '+arr.length;
+  q('library-delete').disabled=!n||busy||syncing||!ready;
+  q('library-delete').textContent=n?'선택 삭제 ('+n+')':'선택 삭제';
+  q('match').textContent=(outside?'필터 밖 '+outside+'개는 삭제 제외':'검색 결과 전체에 적용')+(arr.length>pageSize?' · 더 보기 포함':'');
   q('list').innerHTML=cards(arr.slice(0,pageSize),'조건에 맞는 키워드가 없어요.')+(arr.length>pageSize?btn('more','더 보기'):'');
-  host.querySelector('[data-act=again]').disabled=busy||syncing||!selected().length;
+  host.querySelector('[data-act=again]').disabled=busy||syncing||!selected().length||selected().length>limit;
  }
  let collecting=false;
  const reportCollect=msg=>{q('collect-note').textContent=msg;q('picked-note').textContent=msg};
@@ -1838,6 +1875,10 @@ function keywordWorkspace(uid){
   q('undo').innerHTML=removed.length?btn('restore-recent','삭제한 '+removed.length+'개 복원','ghost'):'';
   q('recent').innerHTML=latest.length?latest.map(r=>renderCard(r,true)).join(''):empty(removed.length?'최근 목록을 비웠어요. 분석 결과는 보관함에 있어요.':'목록을 붙여넣고 기초 분석을 시작하세요.');
   q('total').textContent='보관함 '+records.size+'개';
+  q('bin').hidden=!trash.size;
+  q('bin').querySelector('summary').textContent='휴지통 '+trash.size+'개 · 복원하기';
+  q('bin-items').innerHTML=trash.size?btn('library-restore-all','모두 복원','ghost')+
+   [...trash.values()].reverse().map(r=>'<div class="kw-row" data-trash="'+esc(r.id)+'"><span>'+esc(r.word)+'</span>'+btn('library-restore','복원','ghost')+'</div>').join(''):'';
   q('funnel').textContent='최근 후보 '+latest.length+'개   →   정밀 분석 대기   →   추천 미확정';
   q('picks').innerHTML=cards(selected(),'보관함에서 작성할 키워드를 선택해 주세요.');
   if(tab===3)performanceTab();
@@ -2013,6 +2054,12 @@ function keywordWorkspace(uid){
  };
  for(const id of ['search','platform','state','type'])q(id).oninput=()=>{pageSize=20;list()};
  host.addEventListener('change',e=>{
+  if(e.target===q('library-all')){
+   for(const id of archiveResults){
+    if(e.target.checked)chosen.add(id);else chosen.delete(id);
+   }
+   save('chosen',[...chosen]);refresh();return;
+  }
   if(e.target===q('all')){
    for(const id of batch){
     if(e.target.checked)chosen.add(id);else chosen.delete(id);
@@ -2029,6 +2076,24 @@ function keywordWorkspace(uid){
   if(el.dataset.tabIndex!=null){switchTo(+el.dataset.tabIndex);return}
   const r=records.get(el.closest('article')?.dataset.id);
   switch(el.dataset.act){
+   case 'library-delete':
+   case 'library-restore':
+   case 'library-restore-all':{
+    if(!ready||busy||syncing||collecting){say('현재 작업이 끝난 뒤 다시 눌러 주세요.',true);break}
+    const deleting=el.dataset.act==='library-delete';
+    const ids=deleting?archiveResults.filter(id=>chosen.has(id)):el.dataset.act==='library-restore-all'?[...trash.keys()]:[el.closest('[data-trash]').dataset.trash];
+    if(!ids.length)break;
+    const label=ids.length===1?'‘'+(deleting?records:trash).get(ids[0]).word+'’':ids.length+'개';
+    if(deleting&&!confirm(label+'를 보관함에서 휴지통으로 옮길까요?\n최근 분석에서도 사라져요. 휴지통에서 이력과 함께 복원할 수 있어요.'))break;
+    if(!deleting&&ids.length>1&&!confirm(label+'를 보관함에 복원할까요?'))break;
+    try{
+     commit([],deleting?'보관함 삭제':'보관함 복원',undefined,ids);
+     save('chosen',[...chosen]);reportCollect('');
+     say(ids.length+(deleting?'개를 휴지통으로 옮겼어요.':'개를 복원했어요.'));
+     refresh();await sync();
+    }catch(err){say(err.message,true)}
+    break;
+   }
    case 'remove-recent':
    case 'delete-picked':
    case 'clear-recent':
