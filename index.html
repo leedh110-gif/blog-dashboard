@@ -1446,14 +1446,14 @@ function keywordRules(){
   if(typeof x!=='string'||x.length>240||/[\x00-\x08\x0b-\x1f]|[<>]|https?:\/\/|@|(?:sb_secret_|ghp_|sk-[a-z0-9]{15})/i.test(x))return false;
   const v=clean(x);return v.length<=100&&/[\p{L}]/u.test(v);
  }
- function csv(s,table=false){
+ function csv(s,table=false,separator=','){
   const rows=[];let row=[],field='',quoted=false,after=false;
   for(let i=0;i<s.length;i++){
    let c=s[i];
    if(quoted){if(c!=='"')field+=c;else if(s[i+1]==='"'){field+='"';i++}else{quoted=false;after=true}continue}
    if(after&&!/[, \t\r\n]/.test(c))throw Error('CSV의 큰따옴표를 확인해 주세요.');
    if(c==='"'&&!field&&!after){quoted=true;continue}
-   if(c===','||c==='\n'||c==='\r'){row.push(field);field='';after=false;if(c!==','){if(row.some(z=>z.trim()))rows.push(row);row=[];if(c==='\r'&&s[i+1]==='\n')i++}}
+   if(c===separator||c==='\n'||c==='\r'){row.push(field);field='';after=false;if(c!==separator){if(row.some(z=>z.trim()))rows.push(row);row=[];if(c==='\r'&&s[i+1]==='\n')i++}}
    else if(!after)field+=c;
   }
   if(quoted)throw Error('닫히지 않은 큰따옴표가 있어요.');
@@ -1583,11 +1583,29 @@ function keywordMarket(rules){
   const n=m[providers[0]]||m['서핑'],g=m[providers[1]],t=total(n);
   return (n?.source==='서핑'?'네이버(서핑) ':'네이버 ')+(t===null?(n?'PC '+(n.pc||'미확인')+' · 모바일 '+(n.mobile||'미확인')+' · 합계 미확인':'미확인'):t.toLocaleString('ko-KR')+'회')+' / 구글 '+(g?.google?g.google+'회':'미확인');
  }
- function rows(s,name){
+ function planner(s,period){
+  const header=s.split(/\r?\n/).slice(0,12).find(l=>/^(?:"?keyword"?|"?키워드"?)[,\t]/i.test(l.trim())&&/월간\s*평균\s*검색량|월평균\s*검색량|avg\.? monthly searches|average monthly searches/i.test(l));
+  if(!header)return null;
+  const [head,...values]=rules.csv(s.slice(s.indexOf(header)),true,header.includes('\t')?'\t':',');
+  const keys=head.map(x=>clean(x).toLowerCase().replace(/[.\s]/g,''));
+  const col=names=>keys.findIndex(k=>names.includes(k));
+  const keyword=col(['keyword','키워드']),avg=col(['avgmonthlysearches','averagemonthlysearches','월간평균검색량','월평균검색량']),ad=col(['경쟁','경쟁률','경쟁도','competition']);
+  if(keyword<0||avg<0)throw Error('키워드와 월간 평균 검색량 열이 필요해요.');
+  if(!clean(period))throw Error('Google Ads 보고서에 표시된 검색량 기준 기간을 입력한 뒤 다시 선택하세요.');
+  return values.map(v=>{
+   if(v.length!==head.length)throw Error('Google Ads 파일의 열 개수를 확인하세요.');
+   const google=clean(v[avg]).replace(/(\d+(?:\.\d+)?)\s*(천|만|억|[KMB])/gi,(_,num,unit)=>String(Number(num)*({'천':1e3,'만':1e4,'억':1e8,K:1e3,M:1e6,B:1e9})[unit.toUpperCase()]));
+   if(['','—','--','-','N/A'].includes(google))return null;
+   return {keyword:clean(v[keyword]),google,source:'Google Ads',period,competition:ad<0?'':clean(v[ad])};
+  }).filter(Boolean);
+ }
+ function rows(s,name,period){
   s=s.replace(/^\uFEFF/,'');
   if(s.includes('\uFFFD'))throw Error('UTF-8 파일을 사용하세요.');
   if(/\.json$/i.test(name)){const a=JSON.parse(s);if(Array.isArray(a))return a}
-  if(/\.csv$/i.test(name)){
+  if(/\.(csv|tsv)$/i.test(name)){
+   const exported=planner(s,period);
+   if(exported)return exported;
    const [keys,...data]=rules.csv(s,true);
    if(!keys?.includes('keyword')||keys.some(k=>!fields.includes(k))||new Set(keys).size!==keys.length)throw Error('검색 자료 양식의 열 이름을 확인하세요.');
    return data.map(v=>{if(v.length!==keys.length)throw Error('CSV 열 개수가 달라요. 쉼표가 있는 값은 큰따옴표로 감싸세요.');return Object.fromEntries(keys.map((k,i)=>[k,v[i]]))});
@@ -1648,7 +1666,9 @@ function keywordWorkspace(uid){
  <p>출처 · 네이버 검색광고 / Google Ads / 네이버 데이터랩 / Google Trends / 서핑</p>
  <p>period는 기준 기간, checked는 조회일(YYYY-MM-DD), trend는 같은 기간 및 기준으로 수집한 관심도를 오래된 순으로 공백으로 구분해요.</p>
  <a download="keywords.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${market.fields.join(',')}%0D%0A">CSV 양식 받기</a>
- <label class="kw-file">자료 선택<input type="file" accept=".csv,.json" id="kw-import"></label>
+ <p><a href="https://ads.google.com/aw/keywordplanner/home" target="_blank" rel="noopener noreferrer">Google 키워드 플래너 열기 ↗</a> · 대한민국과 Google 검색을 선택하고 보고서의 기간과 언어를 아래에 입력하세요. 월간 평균 검색량이 비어 있는 행은 건너뛰어요.</p>
+ <label>Google Ads 보고서 기준 기간<input type="text" maxlength="70" placeholder="보고서에 나온 기간 입력" id="kw-period"></label>
+ <label class="kw-file">자료 선택<input type="file" accept=".csv,.tsv,.json" id="kw-import"></label>
  <p id="kw-check" role="status"></p><button type="button" class="kw-btn primary" hidden id="kw-apply">확인 후 저장</button></details>
  <div id="kw-progress"  role="status"></div>
  </div>
@@ -2012,7 +2032,9 @@ function keywordWorkspace(uid){
   e.target.disabled=true;
   try{
    if(file.size>256000)throw Error('파일은 250KB까지 가능해요.');
-   const rows=market.rows(await file.text(),file.name);
+   const bytes=new Uint8Array(await file.arrayBuffer());
+   const encoding=bytes[0]===255&&bytes[1]===254?'utf-16le':bytes[0]===254&&bytes[1]===255?'utf-16be':'utf-8';
+   const rows=market.rows(new TextDecoder(encoding).decode(bytes),file.name,q('period').value);
    if(!rows.length||rows.length>30)throw Error('1~30행을 선택하세요.');
    const entries=new Map();
    for(const [i,row] of rows.entries()){
@@ -2026,11 +2048,12 @@ function keywordWorkspace(uid){
     }catch(err){throw Error((i+1)+'번째 자료 · '+err.message)}
    }
    staged=[...entries.values()];
-   status.textContent=rows.length+'건 · '+staged.map(p=>p.word+' ('+p.market.map(v=>v.source+' '+v.period).join(', ')+')').join(' / ');
+   status.textContent=rows.length+'건 · '+staged.map(p=>p.word+' ('+p.market.map(v=>v.source+' '+v.period+(v.google?' · '+v.google+'회':'')).join(', ')+')').join(' / ');
    q('apply').hidden=false;
   }catch(err){status.textContent=err instanceof SyntaxError?'JSON 형식 오류':err.message}
   finally{e.target.value='';e.target.disabled=false}
  };
+ q('period').oninput=()=>{staged=[];q('apply').hidden=true;q('check').textContent=''};
  q('apply').onclick=()=>{
   if(!staged.length||busy||syncing||!ready){say('저장이 끝난 뒤 다시 시도하세요.',true);return}
   try{
