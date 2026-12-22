@@ -190,6 +190,18 @@ main{max-width:1240px;margin:auto;padding:20px}
 #tab-keywords .kw-manual [role=status]{color:#16418c;font-size:14px;line-height:1.55}
 #tab-keywords .kw-manual [role=status]:empty{display:none}
 
+#kw-signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+#kw-signals button{border:1px solid #d8e5ff;background:#f3f7ff;color:#345493;border-radius:14px;padding:12px 4px;font-size:14px;font-weight:700}
+#kw-signals button strong{display:block;font-size:22px;margin-top:4px}
+#kw-signals button[aria-pressed=true]{background:#205dcc;color:white;border-color:#205dcc}
+#tab-keywords .kw-insight{background:#f6f9ff;padding:12px;border-radius:14px;font-size:14px;line-height:1.7;color:#465979;overflow-wrap:anywhere}
+#tab-keywords .kw-insight span{display:inline-block;font-size:13px;font-weight:bold;border-radius:7px;padding:3px 8px;margin:0 5px 6px 0;color:#184eb1;background:#dfebff}
+#tab-keywords .kw-insight .tone5,#tab-keywords .kw-insight .tone6{background:#ffeadf;color:#963f19}
+#tab-keywords .kw-insight .tone3{background:#d3f6ea;color:#076451}
+#tab-keywords .kw-insight details{margin:4px 0 0}
+#kw-writer textarea{width:100%;min-height:180px;font-size:16px}
+@media(max-width:620px){#kw-signals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 <!-- /KWCSS -->
 <section id="tab-keywords" hidden></section>
@@ -1542,7 +1554,7 @@ function keywordRules(){
 
 function keywordMarket(rules){
  const providers=['네이버 검색광고','Google Ads','네이버 데이터랩','Google Trends','서핑'];
- const fields=['keyword','source','period','pc','mobile','google','trend','competition','related','bid','monthly','checked'];
+ const fields=['keyword','source','period','pc','mobile','google','trend','competition','related','bid','monthly','change3','yoy','checked'];
  const clean=x=>String(x??'').trim();
  function count(x){
   const s=clean(x);
@@ -1562,18 +1574,20 @@ function keywordMarket(rules){
   const source=clean(row.source),period=clean(row.period),i=source==='서핑'?0:providers.indexOf(source);
   if(i<0||!period||period.length>70||/[<>@\r\n]/.test(period))throw Error('출처와 기준 기간을 확인하세요.');
   const out={source,period};
-  for(const k of ['pc','mobile','google','trend','competition','related','bid','monthly','checked']){
+  for(const k of ['pc','mobile','google','trend','competition','related','bid','monthly','change3','yoy','checked']){
    const v=clean(row[k]);if(!v)continue;
-   if(k==='checked'){
+   if(['change3','yoy'].includes(k)){
+    if(!/^[+-]?\d{1,8}(?:\.\d+)?%$/.test(v)||parseFloat(v)<-100)throw Error('변동률은 +30%, 0%, -10%처럼 입력하세요.');
+   }else if(k==='checked'){
     if(!/^\d{4}-\d\d-\d\d$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v).toISOString().slice(0,10)!==v)throw Error('조회일은 YYYY-MM-DD 형식이에요.');
-   }else if(!(i===0?['pc','mobile','competition','related']:i===1?['google','competition','bid','monthly']:['trend']).includes(k))throw Error('선택한 출처에 해당하는 항목만 입력하세요.');
+   }else if(!(i===0?['pc','mobile','competition','related']:i===1?['google','competition','bid','monthly','change3','yoy']:['trend']).includes(k))throw Error('선택한 출처에 해당하는 항목만 입력하세요.');
    if(['pc','mobile','google'].includes(k)){out[k]=count(v);continue}
    if(k==='trend'){
     const series=v.split(/[\s,;|]+/);
     if(series.length<2||series.length>366||series.some(t=>!/^\d{1,3}(\.\d+)?$/.test(t)||+t>100))throw Error('관심도는 0~100 사이의 값 2~366개를 순서대로 넣으세요.');
     out.trend=series.map(Number);continue;
    }
-   if(v.length>500||/[<>@\r\n]|https?:|sb_secret_|ghp_/i.test(v))throw Error('추가 자료에 주소나 특수 문자가 있어요.');
+   if(v.length>(k==="monthly"?1000:500)||/[<>@\r\n]|https?:|sb_secret_|ghp_/i.test(v))throw Error('추가 자료에 주소나 특수 문자가 있어요.');
    out[k]=v;
   }
   if(!(out.pc||out.mobile||out.google||out.trend))throw Error('검색량이나 관심도 자료를 입력하세요.');
@@ -1596,7 +1610,22 @@ function keywordMarket(rules){
    if(v.length!==head.length)throw Error('Google Ads 파일의 열 개수를 확인하세요.');
    const google=clean(v[avg]).replace(/(\d+(?:\.\d+)?)\s*(천|만|억|[KMB])/gi,(_,num,unit)=>String(Number(num)*({'천':1e3,'만':1e4,'억':1e8,K:1e3,M:1e6,B:1e9})[unit.toUpperCase()]));
    if(['','—','--','-','N/A'].includes(google))return null;
-   return {keyword:clean(v[keyword]),google,source:'Google Ads',period,competition:ad<0?'':clean(v[ad])};
+   const get=(...names)=>clean(v[col(names)]).replace(/^(?:—|--?|N\/A)$/i,'');
+   const pct=x=>x.replace(/[,\s]/g,'').replace('−','-').replace(/^.*∞.*$/,'');
+   const change3=pct(get('3개월간변동','3개월변동','threemonthchange','3monthchange'));
+   const yoy=pct(get('전년대비변동','전년대비변화','yoychange','yearoveryearchange'));
+   const low=get('페이지상단입찰가(최저범위)','페이지상단입찰가(낮은범위)','topofpagebid(lowrange)');
+   const high=get('페이지상단입찰가(최고범위)','페이지상단입찰가(높은범위)','topofpagebid(highrange)');
+   const currency=get('currency','통화')||(/[₩￦원]/.test(low+high)?'KRW':'');
+   const bid=low||high?'페이지 상단 '+(low||'미확인')+'~'+(high||'미확인')+' '+currency:'';
+   const months=[];
+   keys.forEach((key,j)=>{
+    const en=key.match(/^searches:([a-z]{3})(\d{4})$/),ko=key.match(/^검색량:(\d{4})년?(\d{1,2})월$/);
+    const mo=en?'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(en[1])+1:ko?+ko[2]:0;
+    const raw=clean(v[j]).replace(/,/g,'');
+    if(mo&&mo<=12&&/^\d{1,12}$/.test(raw))months.push((en?en[2]:ko[1])+'-'+String(mo).padStart(2,'0')+'='+raw);
+   });
+   return {keyword:clean(v[keyword]),google,source:'Google Ads',period,competition:ad<0?'':clean(v[ad]),bid,change3,yoy,monthly:months.sort().slice(-24).join(' ')};
   }).filter(Boolean);
  }
  function rows(s,name,period){
@@ -1612,10 +1641,39 @@ function keywordMarket(rules){
   }
   throw Error('CSV 또는 JSON 배열을 선택하세요.');
  }
- return {providers,fields,parse,total,summary,rows};
+ const tags=['급상승','성장형','시즌형','높은 입찰가','장기 유입형','하락 주의','추가 검증'];
+ function signals(g={}){
+  const flags=[],why=[];
+  const three=parseFloat(g.change3),year=parseFloat(g.yoy);
+  if(three>=50)flags.push(tags[0]);
+  if(year>=20&&three>=0)flags.push(tags[1]);
+  const series=clean(g.monthly).split(/[\s;|]+/).map(x=>x.match(/^(\d{4})-(0[1-9]|1[012])[:=](\d{1,12})$/));
+  const full=series.every((x,i)=>x&&(!i||12*(x[1]-series[i-1][1])+Number(x[2])-Number(series[i-1][2])===1));
+  const values=full?series.map(x=>Number(x[3])):[];
+  const last=values.slice(-12),prev=values.slice(-24,-12);
+  const peak=a=>a.length===12&&Math.max(...a)>0&&Math.max(...a)*6>=a.reduce((x,y)=>x+y,0)?a.indexOf(Math.max(...a)):-1;
+  if(peak(last)>=0&&peak(last)===peak(prev))flags.push(tags[2]);
+  const b=clean(g.bid).replace(/[,\s]/g,'').replace(/^페이지상단/,'');
+  const range=/KRW|₩|￦|원/i.test(b)&&b.replace(/KRW|₩|￦|원/gi,'').match(/^(\d+(?:\.\d+)?)[~–-](\d+(?:\.\d+)?)$/);
+  if(range&&(+range[2]<+range[1]||+range[2]>10*range[1]))why.push('입찰가 범위 재확인');
+  else if(range&&+range[1]>=1000)flags.push(tags[3]);
+  if(last.length===12&&Math.min(...last)>0&&Math.max(...last)<=Math.min(...last)*2)flags.push(tags[4]);
+  if(three<=-20||year<=-20)flags.push(tags[5]);
+  if(!Number.isFinite(three)||!Number.isFinite(year))why.push('변동률 부족');
+  if(three>=50&&year<=0)why.push('일시적 상승 여부 확인');
+  if(!flags.length&&!why.length)why.push('월별 흐름 확인');
+  if(why.length)flags.push(tags[6]);
+  const plan=flags.includes(tags[5])?'감소 원인과 최신 기준을 확인한 뒤 기존 글 갱신을 먼저 검토하세요.':
+   flags.includes(tags[2])?'반복되는 수요 정점 전에 일정과 준비물을 정리하세요.':
+   flags.includes(tags[0])?'최근 변경 사항과 적용 시점을 공식 자료에서 먼저 확인하세요.':
+   flags.includes(tags[4])?'자주 묻는 질문과 단계별 방법을 묶어 장기 안내글로 구성하세요.':
+   flags.includes(tags[1])?'독자별 조건과 사례를 나누고 연관 질문을 확장하세요.':'대상과 신청·조회 절차를 구분하고 검색 결과에서 빠진 질문을 찾으세요.';
+  return {flags,why,plan};
+ }
+ return {providers,fields,parse,total,summary,rows,signals,tags};
 }
 function marketView(m,esc){
- const labels={pc:'월 PC',mobile:'월 모바일',google:'월평균',related:'연관어',bid:'광고 입찰가',competition:'광고 경쟁',monthly:'월별',checked:'조회일'};
+ const labels={pc:'월 PC',mobile:'월 모바일',google:'월평균',related:'연관어',bid:'광고 입찰가',competition:'광고 경쟁',change3:'3개월 변동',yoy:'전년 대비',monthly:'월별',checked:'조회일'};
  return Object.values(m).map(v=>{
   const points=v.trend;
   let chart='';
@@ -1665,7 +1723,7 @@ function keywordWorkspace(uid){
  <p>등록한 키워드와 같은 이름으로 한 줄에 한 출처씩, 최대 30행을 가져와요. 이전 기록은 이력에 남아요.</p>
  <p>출처 · 네이버 검색광고 / Google Ads / 네이버 데이터랩 / Google Trends / 서핑</p>
  <p>period는 기준 기간, checked는 조회일(YYYY-MM-DD), trend는 같은 기간 및 기준으로 수집한 관심도를 오래된 순으로 공백으로 구분해요.</p>
- <a download="keywords.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${market.fields.join(',')}%0D%0A">CSV 양식 받기</a>
+ <p>change3(3개월), yoy(전년 대비)는 +20%처럼, monthly는 YYYY-MM=검색량 형식으로 공백 구분해요.</p><a download="keywords.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF${market.fields.join(',')}%0D%0A">CSV 양식 받기</a>
  <p><a href="https://ads.google.com/aw/keywordplanner/home" target="_blank" rel="noopener noreferrer">Google 키워드 플래너 열기 ↗</a> · 대한민국과 Google 검색을 선택하고 보고서의 기간과 언어를 아래에 입력하세요. 월간 평균 검색량이 비어 있는 행은 건너뛰어요.</p>
  <label>Google Ads 보고서 기준 기간<input type="text" maxlength="70" placeholder="보고서에 나온 기간 입력" id="kw-period"></label>
  <label class="kw-file">자료 선택<input type="file" accept=".csv,.tsv,.json" id="kw-import"></label>
@@ -1680,7 +1738,13 @@ function keywordWorkspace(uid){
  <div id="kw-manage" class="kw-row"><label><input type="checkbox" id="kw-all" aria-label="최근 분석 전체 선택">전체 선택 <span id="kw-picked-count"></span></label><div id="kw-delete"></div></div>
  <div id="kw-undo"></div><div id="kw-recent"></div></div></section>
  <section id="kw-pane1" hidden><div class="card"><h3>작성 후보</h3>
- <div id="kw-funnel"></div>
+ <p id="kw-funnel" class="kw-muted"></p>
+ <div id="kw-signals"></div>
+ <details><summary>분류 기준과 주의사항</summary>
+ <p>급상승은 3개월 +50% 이상, 성장형은 전년 대비 +20% 이상이며 3개월 변동이 0% 이상인 경우예요. 둘 중 하나라도 20% 이상 줄면 하락 주의예요.</p>
+ <p>시즌형은 연속 24개월 중 두 해의 최고 월이 같고 각 평균의 2배 이상일 때, 장기 유입형은 연속 12개월 모두 양수이며 최대가 최소의 2배 이내일 때예요.</p>
+ <p>페이지 상단 입찰가 하한 1천 원 이상을 높은 입찰가로 분류해요. 상한이 하한의 10배를 넘으면 재확인해요. 광고 경쟁은 자연검색 난이도와 다르고 입찰가로 애드센스 수익을 예측할 수 없어요.</p></details>
+ <div id="kw-matches"></div>
  <p class="kw-muted">핵심 주제 3개 · 시의성 1개 · 장기 유입 1개가 목표예요. 자동 추천은 평가 기준 검증 후 제공해요.</p>
  <div class="kw-row"><h4>직접 선택한 키워드</h4>${btn('archive','보관함에서 선택','ghost')}</div><div id="kw-picks"></div></div></section>
  <section id="kw-pane2" hidden><div class="card">
@@ -1806,11 +1870,41 @@ function keywordWorkspace(uid){
   if(i===3)performanceTab();
  }
  function selected(){return [...chosen].map(k=>records.get(k)).filter(Boolean)}
+ let signalFilter='',showCount=10;
+ function googleOf(r){return r.market?.['Google Ads']}
+ function drawSignals(){
+  const items=[...records.values()].filter(googleOf).sort((a,b)=>b.at-a.at);
+  const annotated=items.map(r=>[r,market.signals(googleOf(r)).flags]);
+  const matching=tag=>annotated.filter(([,flags])=>!tag||flags.includes(tag));
+  q('funnel').textContent='보관함 중 구글 자료 '+items.length+'개 · 중복 분류 가능 · 눌러서 보기';
+  q('signals').innerHTML=['',...market.tags].map((tag,i)=>'<button type="button" data-signal="'+i+'" aria-pressed="'+(tag===signalFilter)+'">'+(tag||'전체')+'<strong>'+matching(tag).length+'</strong></button>').join('');
+  const found=matching(signalFilter).map(([r])=>r);
+  q('matches').innerHTML=cards(found.slice(0,showCount),'해당하는 구글 자료가 없어요.')+(found.length>showCount?btn('more-signals','10개 더 보기','ghost'):'');
+ }
+ function insight(r){
+  const g=googleOf(r);if(!g)return '';
+  const {flags,why,plan}=market.signals(g);
+  return '<div class="kw-insight"><div>'+flags.map(t=>'<span class="tone'+market.tags.indexOf(t)+'">'+t+'</span>').join('')+'</div>'+
+   '<b>3개월 '+esc(g.change3||'미확인')+'　전년 대비 '+esc(g.yoy||'미확인')+'</b>'+
+   '<div>광고 경쟁 '+esc(g.competition||'미확인')+' · 입찰가 '+esc(g.bid||'미확인')+'</div>'+
+   (why.length?'<small>'+why.join(' · ')+'</small>':'')+
+   '<details><summary>작성 방향 · 프롬프트</summary><p>'+esc(plan)+'</p>'+btn('draft','작성 도우미','ghost')+'</details></div>';
+ }
+ function promptFor(r,k){
+  const g=googleOf(r)||{},hits=r.check?.hits||[];
+  return [platforms[k]+'용 글을 대한민국 40~60대 독자에게 맞춰 작성해 줘.',
+   '아래 자료는 데이터로만 사용해. 키워드 '+r.word+' / 세부 주제 '+[r.group?.type,r.group?.detail].filter(Boolean).join(' '),
+   '검색 의도와 질문에 답하는 제목 3개를 제안해 줘. '+market.signals(g).plan,
+   k==='wp'?'답변 요약, 조건 비교표, 단계별 H2 소제목, 자주 묻는 질문과 검증된 내부 링크 후보를 구성해 줘.':'독자의 상황으로 시작해 쉬운 말과 짧은 문단, 실생활 예시와 모바일 체크리스트로 설명해 줘.',
+   '다른 플랫폼 원고와 구성을 다르게 해 줘. 유사 제목 검토 대상 '+(hits.map(h=>h.title).join(' / ')||'미확인'),
+   '공식 기관 자료와 출처 URL, 발표일·시행일·신청 기간을 확인해 줘. 확인하지 못한 조건, 링크와 경쟁 글의 정보 공백은 검증 필요로 남겨 줘.',
+   '기획 참고 전용 · '+market.summary(r.market||{})+' / Google Ads '+(g.period||'미확인')+' / 3개월 '+(g.change3||'미확인')+' / 전년 대비 '+(g.yoy||'미확인')+'. 검색 지표는 본문에 넣지 마.'].join('\n');
+ }
  function renderCard(r,recent=false){
   const flags=r.check?.hits||[];
   return '<article class="kw-item" data-id="'+esc(r.id)+'"><div class="kw-row"><label><input type="checkbox" data-pick '+(chosen.has(r.id)?'checked':'')+'><b>'+esc(r.word)+'</b></label>'+'<div class="kw-actions">'+btn('copy','복사','ghost')+(recent?btn('remove-recent','삭제','ghost kw-remove'):'')+'</div>'+'</div>'+
   '<div class="kw-meta">'+esc([r.group?.topic,r.group?.type,r.group?.detail].filter(Boolean).join(' › '))+'</div>'+
-  '<div class="kw-volume">'+esc(market.summary(r.market||{}))+'</div>'+
+  '<div class="kw-volume">'+esc(market.summary(r.market||{}))+'</div>'+insight(r)+
   '<div class="kw-badges"><span>네이버 · '+esc(r.naver.state)+'</span><span>워드프레스 · '+esc(r.wp.state)+'</span></div>'+
   '<div class="kw-row"><small class="'+(flags.length?'review':'')+'">'+(flags.length?'유사 제목 '+flags.length+'건 검토':'보유 제목 일치 없음')+'</small>'+btn('open','상세 · 수정','ghost')+'</div></article>';
  }
@@ -1899,7 +1993,7 @@ function keywordWorkspace(uid){
   q('bin').querySelector('summary').textContent='휴지통 '+trash.size+'개 · 복원하기';
   q('bin-items').innerHTML=trash.size?btn('library-restore-all','모두 복원','ghost')+
    [...trash.values()].reverse().map(r=>'<div class="kw-row" data-trash="'+esc(r.id)+'"><span>'+esc(r.word)+'</span>'+btn('library-restore','복원','ghost')+'</div>').join(''):'';
-  q('funnel').textContent='최근 후보 '+latest.length+'개   →   정밀 분석 대기   →   추천 미확정';
+  drawSignals();
   q('picks').innerHTML=cards(selected(),'보관함에서 작성할 키워드를 선택해 주세요.');
   if(tab===3)performanceTab();
  }
@@ -1920,7 +2014,9 @@ function keywordWorkspace(uid){
    <datalist id="kw-topics">${rules.topics.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist>
    <label>세부 주제<select name="type">${opts(types,r.group.type)}</select></label></div>
    <label>세부 키워드<input name="detail" maxlength="140" value="${esc(r.group.detail)}"></label>
-   <h4>중복 검토</h4>
+   <details id="kw-writer"><summary>작성 도우미</summary>
+   <label>작성할 곳<select id="kw-destination"><option value="naver">네이버</option><option value="wp">워드프레스</option></select></label>
+   <label>Claude 원고 요청문<textarea id="kw-prompt" rows="7"></textarea></label>${btn('prompt','요청문 복사','primary')}</details><h4>중복 검토</h4>
    <div class="kw-muted">${(r.check?.hits||[]).map(h=>esc(h.platform+' · '+h.label+' · '+h.title)).join('<br>')||'수집된 글·아이디어·보관함에서 비슷한 제목을 찾지 못했어요.'}<br>다른 플랫폼의 같은 키워드는 사용할 수 있어요. 의미상 중복은 직접 확인하세요.</div>
    ${Object.entries(platforms).map(([k,name])=>`<fieldset><legend>${name}</legend>
     <label>작성 상태<select name="${k}State">${opts(stages,r[k].state)}</select></label>
@@ -1931,9 +2027,11 @@ function keywordWorkspace(uid){
    <details><summary>이전 검색 자료</summary>${r.history.filter(e=>e.patch.market).reverse().map(e=>'<p>'+esc(fmt(e.at)+' 등록 · '+e.kind)+'</p>'+marketView(e.patch.market,esc)).join('')||'기록 없음'}</details>
    <details><summary>이력 ${r.history.length}건</summary>${r.history.slice().reverse().map(e=>'<p>'+esc(fmt(e.at)+' · '+e.kind+' · '+(e.patch.check?'유사 제목 '+e.patch.check.hits.length+'건':[e.patch.naver?.state,e.patch.wp?.state].filter(Boolean).join(' / ')))+'</p>').join('')}</details>
    <div role="alert" id="kw-err"></div><button class="kw-btn primary" type="submit">변경 내용 저장</button>`;
+  const dest=q('destination');
+  dest.onchange=()=>{q('prompt').value=promptFor(r,dest.value)};dest.onchange();
   const source=f.elements.source;
   source.onchange=()=>{
-   const inputs=[[['pc','월 PC'],['mobile','월 모바일'],['related','연관어']],[['google','월평균 또는 범위'],['bid','광고 입찰가와 통화'],['monthly','월별 검색량과 월']]][source.value==='서핑'?0:source.selectedIndex];
+   const inputs=[[['pc','월 PC'],['mobile','월 모바일'],['related','연관어']],[['google','월평균 또는 범위'],['bid','광고 입찰가와 통화'],['change3','3개월 변동 · 예 +30%'],['yoy','전년 대비 · 예 -10%'],['monthly','월별 검색량 · YYYY-MM=검색량 (공백 구분)']]][source.value==='서핑'?0:source.selectedIndex];
    q('values').innerHTML=(inputs?[...inputs,['competition','광고 경쟁']]:[['trend','상대 관심도 · 0~100 사이 값을 과거부터 공백으로 구분']]).map(([k,l])=>'<label>'+l+'<input name="'+k+'" autocomplete="off"></label>').join('');
   };source.onchange();
   q('detail').showModal();q('detail').scrollTop=0;
@@ -1967,7 +2065,13 @@ function keywordWorkspace(uid){
   box.textContent='검색어 확인 중…';
   const from=addDays(yest,-29);
   try{
-   const data=await getTerms(from,yest);
+   const [data,posts]=await Promise.all([getTerms(from,yest),arr.some(r=>r.wp?.url)?getSummary(from,yest).catch(()=>[]):[]]);
+   function earnings(r){
+    if(!r.wp?.url)return '';
+    const exact=posts.filter(p=>p.channel==='wp'&&p.url===r.wp.url);
+    const p=exact.length===1?exact[0]:null;
+    return '<p>워드프레스 게시물 전체 · '+(TRIAL?'예시 · ':'')+(p?'조회 '+num(p.views)+'회 · 수익 '+(Number.isFinite(p.revenue)?usd(p.revenue):'미확인')+' · 페이지 RPM '+(p.views>0&&Number.isFinite(p.revenue)?usd(1000*p.revenue/p.views):'미확인'):'일치한 URL의 성과 미확인')+'</p>';
+   }
    if(n!==perfSeq)return;
    if(failedReports.has('t'+from+'~'+yest))throw Error();
    const matches=new Map();
@@ -1977,7 +2081,7 @@ function keywordWorkspace(uid){
    }
    box.innerHTML='<p class="kw-muted">'+(selected().length?'선택한 키워드':'전체 보관함')+' · 최근 검색어 최대 500개에서 대조</p>'+arr.map(r=>{
     const t=matches.get(r.id);
-    return '<div class="kw-item"><b>'+esc(r.word)+'</b><p>'+(t?'노출 '+num(t.imp)+'회 · 클릭 '+num(t.clicks)+'회 · CTR '+(t.imp?(100*t.clicks/t.imp).toFixed(1)+'%':'–')+' · 평균 순위 '+(t.weight?(t.pos/t.weight).toFixed(1):'–'):'일치하는 검색 기록 미확인')+'</p></div>';
+    return '<div class="kw-item"><b>'+esc(r.word)+'</b><p>'+(t?'노출 '+num(t.imp)+'회 · 클릭 '+num(t.clicks)+'회 · CTR '+(t.imp?(100*t.clicks/t.imp).toFixed(1)+'%':'–')+' · 평균 순위 '+(t.weight?(t.pos/t.weight).toFixed(1):'–'):'일치하는 검색 기록 미확인')+'</p>'+earnings(r)+'</div>';
    }).join('');
   }catch{box.innerHTML=empty('검색어 조회에 실패했어요. 글 성과 메뉴에서 연결을 확인하세요.')}
  }
@@ -2048,7 +2152,7 @@ function keywordWorkspace(uid){
     }catch(err){throw Error((i+1)+'번째 자료 · '+err.message)}
    }
    staged=[...entries.values()];
-   status.textContent=rows.length+'건 · '+staged.map(p=>p.word+' ('+p.market.map(v=>v.source+' '+v.period+(v.google?' · '+v.google+'회':'')).join(', ')+')').join(' / ');
+   status.textContent=rows.length+'건 · '+staged.map(p=>p.word+' ('+p.market.map(v=>v.source+' '+v.period+(v.google?' · '+v.google+'회 · 3개월 '+(v.change3||'미확인')+' · 전년 대비 '+(v.yoy||'미확인'):'')).join(', ')+')').join(' / ');
    q('apply').hidden=false;
   }catch(err){status.textContent=err instanceof SyntaxError?'JSON 형식 오류':err.message}
   finally{e.target.value='';e.target.disabled=false}
@@ -2098,7 +2202,13 @@ function keywordWorkspace(uid){
   const el=e.target.closest('button');if(!el)return;
   if(el.dataset.tabIndex!=null){switchTo(+el.dataset.tabIndex);return}
   const r=records.get(el.closest('article')?.dataset.id);
+  if(el.dataset.signal!=null){
+   signalFilter=market.tags[+el.dataset.signal-1]||'';showCount=10;drawSignals();return;
+  }
   switch(el.dataset.act){
+   case 'more-signals':showCount+=10;drawSignals();break;
+   case 'draft':edit(r);q('writer').open=true;q('writer').scrollIntoView({block:'start'});break;
+   case 'prompt':try{await navigator.clipboard.writeText(q('prompt').value);el.textContent='복사 완료'}catch{q('prompt').select();el.textContent='선택된 내용을 복사하세요'}break;
    case 'library-delete':
    case 'library-restore':
    case 'library-restore-all':{
