@@ -132,6 +132,10 @@ main{max-width:1240px;margin:auto;padding:20px}
 #tab-keywords .kw-file{position:relative;display:inline-flex;align-items:center;background:var(--card);border-radius:10px;padding:0 12px}
 #tab-keywords .kw-file:focus-within{outline:2px solid var(--acc)}
 #tab-keywords #kw-file{position:absolute;inset:0;opacity:0;cursor:pointer;padding:0;height:100%}
+#tab-keywords .kw-actions{display:flex;gap:6px;margin-left:auto}
+#tab-keywords .kw-btn.kw-remove{background:#fff1f1;color:#ae3037;min-height:44px}
+#tab-keywords #kw-manage:not(:empty){margin:12px 0}
+#tab-keywords #kw-manage .kw-remove{margin-left:auto}
 #tab-keywords .kw-btn,#tab-keywords #kw-sync{border-radius:11px;padding:9px 13px}
 #tab-keywords #kw-sync,#tab-keywords .ghost{background:var(--field);font-size:13px}
 #tab-keywords #kw-run,#kw-form [type=submit]{min-height:50px;width:100%;font-size:16px;margin-top:8px}
@@ -1641,7 +1645,7 @@ function keywordWorkspace(uid){
  <div class="kw-manual"><button type="button" class="kw-btn primary" data-act="collect" id="kw-collect">네이버 검색량 수집</button>
  <small>버튼을 누를 때만 네이버 검색광고로 전송해요. 최근 7일 내 조회 결과는 다시 사용해요.</small>
  <div role="status" id="kw-collect-note"></div></div>
- <div id="kw-recent"></div></div></section>
+ <div id="kw-manage" class="kw-row"></div><div id="kw-recent"></div></div></section>
  <section id="kw-pane1" hidden><div class="card"><h3>작성 후보</h3>
  <div id="kw-funnel"></div>
  <p class="kw-muted">핵심 주제 3개 · 시의성 1개 · 장기 유입 1개가 목표예요. 자동 추천은 평가 기준 검증 후 제공해요.</p>
@@ -1675,12 +1679,27 @@ function keywordWorkspace(uid){
   }
   return found;
  }
+ let batchKey='',removed=[];
  function merged(){
   const all=new Map(remote);for(const e of events())if(!all.has(e.key))all.set(e.key,e);
   const ordered=[...all.values()].sort((a,b)=>a.at-b.at||a.key.localeCompare(b.key));
   records=fold(ordered);
   const last=ordered.filter(e=>e.changes.some(p=>p.check)).at(-1);
-  if(last)batch=last.changes.map(p=>p.id);
+  batchKey=last?.key||'';
+  removed=[];
+  if(last){
+   const hidden=new Set();
+   for(const e of ordered){
+    if(e.recent?.batch!==batchKey||!Array.isArray(e.recent.ids))continue;
+    for(const id of e.recent.ids){
+     if(e.kind==='최근 목록 삭제')hidden.add(id);
+     if(e.kind==='최근 목록 복원')hidden.delete(id);
+    }
+   }
+   const ids=last.changes.map(p=>p.id);
+   batch=ids.filter(id=>!hidden.has(id));
+   removed=ids.filter(id=>hidden.has(id));
+  }
  }
  function pending(){return events().filter(e=>!remote.has(e.key))}
  async function sync(){
@@ -1717,8 +1736,8 @@ function keywordWorkspace(uid){
    try{merged();refresh()}catch{ready=false;say('기기 저장소를 열 수 없어요. 브라우저의 데이터 저장 설정을 확인하세요.',true)}
   }
  }
- function commit(changes,kind){
-  const key=prefix+crypto.randomUUID(),e={key,version:'3.1',at:Date.now(),kind,changes};
+ function commit(changes,kind,recent){
+  const key=prefix+crypto.randomUUID(),e={key,version:'3.1',at:Date.now(),kind,changes,recent};
   if(!save('event:'+key,e))throw Error('저장 공간이 부족해요. 입력을 유지했어요. 공간을 확보하고 다시 시도하세요.');
   merged();
  }
@@ -1734,15 +1753,15 @@ function keywordWorkspace(uid){
   if(i===3)performanceTab();
  }
  function selected(){return [...chosen].map(k=>records.get(k)).filter(Boolean)}
- function renderCard(r){
+ function renderCard(r,recent=false){
   const flags=r.check?.hits||[];
-  return '<article class="kw-item" data-id="'+esc(r.id)+'"><div class="kw-row"><label><input type="checkbox" data-pick '+(chosen.has(r.id)?'checked':'')+'><b>'+esc(r.word)+'</b></label>'+btn('copy','복사','ghost')+'</div>'+
+  return '<article class="kw-item" data-id="'+esc(r.id)+'"><div class="kw-row"><label><input type="checkbox" data-pick '+(chosen.has(r.id)?'checked':'')+'><b>'+esc(r.word)+'</b></label>'+'<div class="kw-actions">'+btn('copy','복사','ghost')+(recent?btn('remove-recent','삭제','ghost kw-remove'):'')+'</div>'+'</div>'+
   '<div class="kw-meta">'+esc([r.group?.topic,r.group?.type,r.group?.detail].filter(Boolean).join(' › '))+'</div>'+
   '<div class="kw-volume">'+esc(market.summary(r.market||{}))+'</div>'+
   '<div class="kw-badges"><span>네이버 · '+esc(r.naver.state)+'</span><span>워드프레스 · '+esc(r.wp.state)+'</span></div>'+
   '<div class="kw-row"><small class="'+(flags.length?'review':'')+'">'+(flags.length?'유사 제목 '+flags.length+'건 검토':'보유 제목 일치 없음')+'</small>'+btn('open','상세 · 수정','ghost')+'</div></article>';
  }
- function cards(arr,msg){return arr.length?arr.map(renderCard).join(''):empty(msg)}
+ function cards(arr,msg){return arr.length?arr.map(r=>renderCard(r)).join(''):empty(msg)}
  function list(){
   const text=norm(q('search').value),p=q('platform').selectedIndex,st=q('state'),type=q('type');
   const arr=[...records.values()].reverse().filter(r=>[r.word,...Object.values(r.group||{})].some(z=>norm(z).includes(text))&&(!type.selectedIndex||r.group?.type===type.value)&&(!st.selectedIndex||(!p?[r.naver,r.wp]:[p===1?r.naver:r.wp]).some(x=>x.state===st.value))).sort((a,b)=>b.at-a.at);
@@ -1804,7 +1823,9 @@ function keywordWorkspace(uid){
   collectButtons();
   inspect();list();
   const latest=batch.map(id=>records.get(id)).filter(Boolean);
-  q('recent').innerHTML=cards(latest,'목록을 붙여넣고 기초 분석을 시작하세요.');
+  q('manage').innerHTML=(removed.length?btn('restore-recent','삭제한 '+removed.length+'개 복원','ghost'):'')+
+   (latest.length>1?btn('clear-recent','최근 목록 비우기','ghost kw-remove'):'');
+  q('recent').innerHTML=latest.length?latest.map(r=>renderCard(r,true)).join(''):empty(removed.length?'최근 목록을 비웠어요. 분석 결과는 보관함에 있어요.':'목록을 붙여넣고 기초 분석을 시작하세요.');
   q('total').textContent='보관함 '+records.size+'개';
   q('funnel').textContent='최근 후보 '+latest.length+'개   →   정밀 분석 대기   →   추천 미확정';
   q('picks').innerHTML=cards(selected(),'보관함에서 작성할 키워드를 선택해 주세요.');
@@ -1991,6 +2012,23 @@ function keywordWorkspace(uid){
   if(el.dataset.tabIndex!=null){switchTo(+el.dataset.tabIndex);return}
   const r=records.get(el.closest('article')?.dataset.id);
   switch(el.dataset.act){
+   case 'remove-recent':
+   case 'clear-recent':
+   case 'restore-recent':{
+    if(!ready||busy||syncing||collecting){say('현재 작업이 끝난 뒤 다시 눌러 주세요.',true);break}
+    const restore=el.dataset.act==='restore-recent';
+    const ids=restore?removed:el.dataset.act==='clear-recent'?batch:[r?.id];
+    if(!batchKey||!ids.length||(!restore&&!ids.every(id=>batch.includes(id))))break;
+    if(!restore&&!confirm((r?'‘'+r.word+'’':ids.length+'개 전체')+'를 최근 분석 목록에서 삭제할까요?\n보관함과 검색량 이력은 유지돼요.'))break;
+    try{
+     commit([],restore?'최근 목록 복원':'최근 목록 삭제',{batch:batchKey,ids});
+     if(!restore){ids.forEach(id=>chosen.delete(id));save('chosen',[...chosen])}
+     reportCollect('');
+     say(restore?'최근 분석 목록에 복원했어요.':'최근 분석에서 삭제했어요. 보관함에는 그대로 있어요.');
+     refresh();await sync();
+    }catch(err){say(err.message,true)}
+    break;
+   }
    case 'collect':await collect(false);break;
    case 'collect-picked':await collect(true);break;
    case 'archive':switchTo(2);host.scrollIntoView({block:'start'});break;
