@@ -74,7 +74,7 @@ main{max-width:1240px;margin:auto;padding:20px}
   <h1>소냥이의 작업실</h1>
   <nav id="nav">
     <button data-tab="home" aria-current="page">대시보드</button><button data-tab="money">수익</button>
-    <button data-tab="posts">글 성과</button>
+    <button data-tab="keywords">키워드</button><button data-tab="posts">글 성과</button>
     <button data-tab="cal">발행 달력</button>
     <button data-tab="health">계정 관리</button>
     <button data-tab="ideas">아이디어 창고</button>
@@ -87,13 +87,13 @@ main{max-width:1240px;margin:auto;padding:20px}
 <nav class="mobileOnly" id="mobileNav" aria-label="주요 메뉴" hidden>
  <button data-tab="home"><span data-icon="home"></span>대시보드</button><button data-tab="money"><span data-icon="money"></span>수익</button>
  <button data-tab="posts"><span data-icon="posts"></span>글 성과</button>
- <button data-tab="cal"><span data-icon="cal"></span>발행 달력</button>
+ <button data-tab="keywords"><span data-icon="keywords"></span>키워드</button>
  
  <button id="bottomMore" aria-controls="moreSheet" aria-haspopup="dialog"><span data-icon="more"></span>더보기</button>
 </nav>
 <dialog id="moreSheet" aria-labelledby="moreTitle">
  <div class="sheetTitle"><strong id="moreTitle">더보기</strong><button id="closeMore" data-icon="close" aria-label="닫기"></button></div>
- <button data-tab="ideas" data-icon="ideas">아이디어 창고</button><button data-tab="health" data-icon="account">계정 관리</button>
+ <button data-tab="cal" data-icon="cal">발행 달력</button><button data-tab="ideas" data-icon="ideas">아이디어 창고</button><button data-tab="health" data-icon="account">계정 관리</button>
  <a href="editor.html" data-icon="edit">글 편집기 ↗</a>
  <div class="userRow" hidden id="mobileUser"><span id="mobileEmail" class="mute"></span><button class="btn" id="mobileLogout">로그아웃</button></div>
 </dialog>
@@ -106,6 +106,65 @@ main{max-width:1240px;margin:auto;padding:20px}
 #loginErr{color:var(--bad);font-size:14px;min-height:1.2em}
 </style>
 <main>
+<!-- KWCSS -->
+<style>
+#tab-keywords{scroll-margin-top:140px;letter-spacing:-.025em;--kw:var(--acc-ink)}
+#tab-keywords *{min-width:0;overflow-wrap:anywhere}
+#tab-keywords :is(h2,h3,h4,p){margin:0}
+#tab-keywords h2{font-size:24px}
+#tab-keywords h3{font-size:18px}
+#tab-keywords h4{font-size:16px;margin:12px 0 5px}
+#tab-keywords :is(.kw-heading,.kw-row,.kw-badges){display:flex;gap:9px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#tab-keywords .kw-heading{margin:9px 0 16px}
+#tab-keywords :is(.kw-muted,small,p,details){font-size:14px;color:var(--mute);line-height:1.6}
+#tab-keywords .kw-muted{margin:5px 0}
+#tab-keywords button,#tab-keywords .kw-file,#tab-keywords summary{cursor:pointer;min-height:44px;font:inherit;font-weight:700;font-size:14px;color:var(--kw);border:0}
+#tab-keywords :is(button:disabled){opacity:.54;cursor:default}
+#tab-keywords .kw-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border:1px solid var(--line);padding:5px;border-radius:16px;gap:4px;margin-bottom:16px}
+#tab-keywords .kw-tabs button{border-radius:11px;color:var(--mute);padding:5px;background:transparent;font-size:16px}
+#tab-keywords .kw-tabs button[aria-pressed=true],#tab-keywords .primary{background:#215ed3;color:white}
+#tab-keywords .card{border:1px solid var(--line);padding:clamp(14px,2vw,22px);box-shadow:0 5px 18px #20447408}
+#tab-keywords .kw-input{background:linear-gradient(128deg,light-dark(#e6efff,#162c50),var(--card) 65%)}
+#tab-keywords :is(input,textarea,select){font:inherit;font-size:16px;width:100%;padding:11px 10px;min-height:44px;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#tab-keywords .kw-limit{font-size:14px;color:var(--mute)}
+#tab-keywords #kw-limit{width:auto;padding:6px}
+#tab-keywords textarea{resize:vertical;margin:8px 0;line-height:1.65;padding:14px}
+#tab-keywords .kw-file{position:relative;display:inline-flex;align-items:center;background:var(--card);border-radius:10px;padding:0 12px}
+#tab-keywords .kw-file:focus-within{outline:2px solid var(--acc)}
+#tab-keywords #kw-file{position:absolute;inset:0;opacity:0;cursor:pointer;padding:0;height:100%}
+#tab-keywords .kw-btn,#tab-keywords #kw-sync{border-radius:11px;padding:9px 13px}
+#tab-keywords #kw-sync,#tab-keywords .ghost{background:var(--field);font-size:13px}
+#tab-keywords #kw-run,#kw-form [type=submit]{min-height:50px;width:100%;font-size:16px;margin-top:8px}
+#tab-keywords .kw-item{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#tab-keywords .kw-item label{display:flex;flex:1;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+#tab-keywords input[type=checkbox]{width:20px;min-height:20px;height:20px;margin:0;flex:none;accent-color:var(--acc)}
+#tab-keywords .kw-meta{font-size:14px;color:var(--mute)}
+#tab-keywords .kw-badges{justify-content:start;margin:10px 0 3px}
+#tab-keywords .kw-badges span{padding:6px 9px;border-radius:8px;background:light-dark(#e2f8ee,#16382e);color:var(--good);font-size:13px;font-weight:650}
+#tab-keywords .kw-badges span+span{background:light-dark(#e7efff,#142f55);color:var(--kw)}
+#tab-keywords .kw-filter,#tab-keywords .kw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+#tab-keywords .kw-filter{grid-template-columns:2fr repeat(3,minmax(0,1fr))}
+#tab-keywords .kw-empty,#kw-funnel,#kw-feedback:not(:empty){padding:16px;border-radius:12px;background:var(--field);margin:12px 0;line-height:1.6}
+#tab-keywords #kw-funnel,#tab-keywords #kw-feedback{color:var(--kw);font-size:14px;font-weight:650}
+#tab-keywords #kw-feedback.warn,#tab-keywords .review,#kw-err,#kw-validation{color:var(--warn)}
+#tab-keywords #kw-progress{margin-top:8px;font-size:14px}
+#tab-keywords summary{padding:10px 0}
+#kw-detail{max-width:min(560px,96vw);width:100%;max-height:89dvh;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);color:var(--ink);background:var(--card);padding:18px;border-radius:18px}
+#kw-detail::backdrop{background:#0b1d3c66}
+#kw-detail label{display:block;font-size:14px;margin:6px 0}
+#kw-detail legend{color:var(--kw);font-weight:700}
+#kw-detail fieldset{border:1px solid var(--line);border-radius:12px;margin:16px 0;padding:12px}
+#kw-detail input[type=date]{max-width:100%;appearance:none}
+#tab-keywords a{color:var(--kw);font-weight:650;font-size:14px}
+@media(min-width:701px) and (max-width:1150px){#nav svg{display:none}#nav button,#nav a{padding:6px;font-size:13px}}
+@media(max-width:700px){#tab-keywords .kw-filter{grid-template-columns:1fr 1fr}#tab-keywords .kw-grid{grid-template-columns:1fr}#tab-keywords .kw-heading{align-items:start}#tab-keywords #kw-sync{max-width:51%;padding:6px}#tab-keywords h2{font-size:21px}#tab-keywords .kw-tabs button{font-size:15px}#tab-keywords .kw-input .kw-row{gap:5px}#tab-keywords .kw-limit{font-size:13px}#tab-keywords #kw-count{font-size:13px}}
+
+@media(max-width:700px){#tab-keywords textarea{height:145px}#tab-keywords .kw-tabs{gap:2px}#tab-keywords .kw-input{padding:13px}}
+@media(min-width:960px){#kw-pane0{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}#kw-pane0[hidden]{display:none}#kw-pane0 .kw-input{position:sticky;top:145px}}
+
+</style>
+<!-- /KWCSS -->
+<section id="tab-keywords" hidden></section>
 <section id="login" hidden>
   <h2>로그인</h2>
   <p class="mute" style="margin:0;font-size:15px">Supabase 에 만들어 둔 내 계정으로 들어가요.</p>
@@ -655,7 +714,7 @@ async function loadLive(){
   const h=await sb.from('health').select('key,value,updated_at');if(h.error)throw h.error;
   H={};for(const r of h.data)H[r.key]={...(r.value&&typeof r.value==='object'&&!Array.isArray(r.value)?r.value:{value:r.value}),_at:r.updated_at};
   if(H.channels&&Array.isArray(H.channels.value))H.channels=H.channels.value;else if(H.channels?.items)H.channels=H.channels.items;
-  const s=await sb.from('settings').select('key,value');SET={};if(!s.error)for(const r of s.data)SET[r.key]=r.value;
+  const s=await sb.from('settings').select('key,value').not('key','like','kw31:%');SET={};if(!s.error)for(const r of s.data)SET[r.key]=r.value;
   const i=await sb.from('ideas').select('*').order('sort');IDEAS=i.error?[]:i.data;
   LED=[];
   for(let from=0;;from+=1000){
@@ -1136,14 +1195,14 @@ $('board').addEventListener('drop',async e=>{
 
 /* ---------- 탭 · 시작 ---------- */
 let TAB='money';
-const TABS=['home','money','posts','cal','health','ideas'];
+const TABS=['home','money','posts','cal','health','ideas','keywords'];
 
-const icons={crown:'M3 6l5 5 4-7 4 7 5-5-2 12H5zM6 21h12',home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',wallet:'M4 4h14v4M4 4a2 2 0 0 0 0 4h17v13H4q-2 0-2-2V6M21 12h-6v5h6M17 14.5h.2',bar:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 16h2m4 0h2',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',bulb:'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9ZM10 21h4',edit:'M13 4H3v17h17V11M18 2l4 4-11 11H7v-4Z',menu:'M3 6h18M3 12h18M3 18h18',down:'M7 10l5 5 5-5',more:'M4 12h1m6 0h1m6 0h1',card:'M2 5h20v14H2zM2 10h20M6 15h4',trend:'M2 18l7-7 4 4 8-10M14 5h7v7',people:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21a8 7 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 6'}
+const icons={keywords:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6M7 10h6M10 7v6',crown:'M3 6l5 5 4-7 4 7 5-5-2 12H5zM6 21h12',home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',wallet:'M4 4h14v4M4 4a2 2 0 0 0 0 4h17v13H4q-2 0-2-2V6M21 12h-6v5h6M17 14.5h.2',bar:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 16h2m4 0h2',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',bulb:'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9ZM10 21h4',edit:'M13 4H3v17h17V11M18 2l4 4-11 11H7v-4Z',menu:'M3 6h18M3 12h18M3 18h18',down:'M7 10l5 5 5-5',more:'M4 12h1m6 0h1m6 0h1',card:'M2 5h20v14H2zM2 10h20M6 15h4',trend:'M2 18l7-7 4 4 8-10M14 5h7v7',people:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21a8 7 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 6'}
 const icon=k=>'<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 
 
 let ledgerOK=TRIAL,postsOK=TRIAL;
-document.querySelectorAll('#nav button,#nav a').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',icon(['home','wallet','bar','cal','user','bulb','edit'][i])));
+document.querySelectorAll('#nav button,#nav a').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',icon(['home','wallet','keywords','bar','cal','user','bulb','edit'][i])));
 const hasAd=d=>['adsense','adpost'].some(k=>val(k,'earnings',d)!=null);
 const pvCount=d=>CH.filter(c=>val(c.source,'pageviews',d)!=null).length;
 const studioVals=d=>[hasAd(d)?rev(d):null,ledgerOK?lout(d):null,ledgerOK&&(hasAd(d)||LEDM[d])?net(d):null,pvCount(d)?visit(d):null];
@@ -1318,7 +1377,7 @@ function loadHomePosts(){
 }
 
 
-const mobileIcons={home:icons.home,
+const mobileIcons={keywords:icons.keywords,home:icons.home,
  brand:'M4 19V12M11 19V8M18 19V4M3 19h2M10 19h2M17 19h2',
  menu:'M3 6h18M3 12h18M3 18h18',close:'M6 6l12 12M18 6L6 18',
  money:'M20 8V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h16v10H5a3 3 0 0 1-3-3V7M21 13h-5a2 2 0 0 0 0 4h5',
@@ -1347,10 +1406,411 @@ for(const root of [$('mobileNav'),sheet])root.addEventListener('click',e=>{
  const btn=e.target.closest('[data-tab]');
  if(btn){sheet.close();showTab(btn.dataset.tab);window.scrollTo(0,0)}
 });
+// <!-- KW31 -->
+// 키워드 3.1 · 수집기와 분리한 규칙 모듈
+function keywordRules(){
+ const stages=['발굴','분석 대기','분석 완료','작성 예정','원고 작성 중','검토 중','임시저장','발행 완료','업데이트 필요','보류'];
+ const types=['미분류','기본 개념','신청 방법','신청 자격','지급 금액','계산 방법','조회 방법','연령 조건','출생연도','연도별 변경 사항','지급 기간','제도 비교','문제 해결','대상자별 정보','지역별 정보','관련 제도'];
+ const topics=['국민연금','기초연금','건강보험','실업급여','연말정산','중장년 일자리','주거지원','정부지원금','복지제도','지역 지원','세금','생활행정','고용','정부정책'];
+ const clean=x=>x.normalize('NFKC').replace(/[\u200b-\u200d\uFEFF]/gu,'').trim().replace(/^(?:[-*•·▪✓]\s*|\(\d{1,3}\)\s*|\d{1,3}[.)、:]\s*)/u,'').trim().replace(/\s+/g,' ');
+ const norm=x=>clean(x).replace(/\s/g,'').toLowerCase();
+ function valid(x){
+  if(typeof x!=='string'||x.length>240||/[\x00-\x08\x0b-\x1f]|[<>]|https?:\/\/|@|(?:sb_secret_|ghp_|sk-[a-z0-9]{15})/i.test(x))return false;
+  const v=clean(x);return v.length<=100&&/[\p{L}]/u.test(v);
+ }
+ function csv(s){
+  const rows=[];let row=[],field='',quoted=false,after=false;
+  for(let i=0;i<s.length;i++){
+   let c=s[i];
+   if(quoted){if(c!=='"')field+=c;else if(s[i+1]==='"'){field+='"';i++}else{quoted=false;after=true}continue}
+   if(after&&!/[, \t\r\n]/.test(c))throw Error('CSV의 큰따옴표를 확인해 주세요.');
+   if(c==='"'&&!field&&!after){quoted=true;continue}
+   if(c===','||c==='\n'||c==='\r'){row.push(field);field='';after=false;if(c!==','){if(row.some(z=>z.trim()))rows.push(row);row=[];if(c==='\r'&&s[i+1]==='\n')i++}}
+   else if(!after)field+=c;
+  }
+  if(quoted)throw Error('닫히지 않은 큰따옴표가 있어요.');
+  row.push(field);if(row.some(z=>z.trim()))rows.push(row);
+  const col=rows[0]?.findIndex(z=>/^(keyword|키워드|대표 키워드)$/i.test(z.trim()))??-1;
+  if(col>=0)rows.shift();
+  return rows.map(r=>r[Math.max(0,col)]??'');
+ }
+ function file(s,name){
+  s=s.replace(/^\uFEFF/,'');
+  if(s.includes('\uFFFD'))throw Error('UTF-8로 저장한 파일을 선택해 주세요.');
+  let a;
+  if(/\.json$/i.test(name)){
+   let j;try{j=JSON.parse(s)}catch{throw Error('JSON 형식을 확인해 주세요.')}
+   a=Array.isArray(j)?j:j?.keywords;
+   if(!Array.isArray(a))throw Error('JSON에는 keywords 배열이나 키워드 목록을 넣어 주세요.');
+   a=a.map(x=>typeof x==='string'?x:x?.keyword??x?.['키워드']);
+  }else if(/\.csv$/i.test(name))a=csv(s);
+  else throw Error('CSV 또는 JSON 파일을 선택해 주세요.');
+  if(!a.length||a.some(z=>typeof z!=='string'||!z.trim()||/[\r\n]/.test(z)))throw Error('한 행에 한 개씩 키워드가 있는지 확인해 주세요.');
+  if(a.join('\n').length>20000)throw Error('입력은 2만 자까지 가능해요.');
+  return a.join('\n');
+ }
+ function prepare(s,known){
+  const seen=new Set(),fresh=[],dupes=[],bad=[],existing=[];
+  s.split(/\r?\n/).forEach((raw,i)=>{
+   if(!raw.trim())return;
+   if(!valid(raw)){bad.push(i+1);return}
+   const id=norm(raw);
+   if(seen.has(id)){dupes.push(i+1);return}
+   seen.add(id);
+   if(known.has(id)){existing.push(id);return}
+   fresh.push({raw,id,word:clean(raw)});
+  });return {fresh,dupes,bad,existing};
+ }
+ function classify(word){
+  const v=norm(word),topic=topics.find(x=>v.includes(norm(x)))||'미분류';
+  const i=[/뜻|개념|이란/,/신청방법|신청절차|신청서/,/자격|대상|조건/,/얼마|금액|지급액/,/계산/,/조회|확인방법/,/연령|나이|세이상/,/년생|출생/,/변경|개정|달라/,/기간|지급일|마감/,/차이|비교/,/오류|해결|이의신청/,/직장인|자영업|중장년|청년/,/서울|부산|경기도|인천/,/관련제도/].findIndex(r=>r.test(v));
+  return {topic,type:types[i+1],detail:''};
+ }
+ const stem=x=>norm(x).replace(/(?:19|20)\d\d년?/g,'').replace(/[^\p{L}\p{N}]/gu,'').replace(/수급자격|신청조건|수급조건|신청자격/g,'자격').replace(/접수방법|신청절차/g,'신청방법');
+ function matches(item,rows){
+  const a=stem(item.word),found=[];
+  if(!a)return found;
+  for(const r of rows){
+   const b=r.stem,exact=r.id===item.id;
+   if(!b)continue;
+   if(exact||a===b||(Math.min(a.length,b.length)>=4&&(a.includes(b)||b.includes(a)))){
+    const sameYear=(r.title.match(/(?:19|20)\d{2}/)||[])[0]===(item.word.match(/(?:19|20)\d{2}/)||[])[0];
+    const label=exact?'제목 일치':a===b&&!sameYear?'연도 변경 검토':'유사 표현 검토';
+    found.push({title:r.title,platform:r.platform,label,priority:exact?0:a===b?1:2});
+   }
+  }
+  return found.sort((a,b)=>a.priority-b.priority).slice(0,6);
+ }
+ function source(title,platform){return {title,platform,id:norm(title),stem:stem(title)}}
+ function safeUrl(v){
+  if(!v)return true;
+  try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&v.length<=500}catch{return false}
+ }
+ function fold(events){
+  const map=new Map();
+  for(const e of events){
+   for(const p of e.changes){
+    if(!p||!valid(p.word)||norm(p.word)!==p.id)continue;
+    let r=map.get(p.id);
+    if(r&&e.kind==='기초 분석'){r.history.push({at:e.at,kind:'중복 등록 보존',patch:p});continue}
+    if(!r){r={group:classify(p.word),id:p.id,word:p.word,raw:p.raw,history:[],naver:{state:stages[0]},wp:{state:stages[0]}};map.set(p.id,r)}
+    if(p.group&&typeof p.group.topic==='string'&&typeof p.group.type==='string')r.group=p.group;
+    if(p.check&&Array.isArray(p.check.hits))r.check=p.check;
+    for(const platform of ['naver','wp'])if(stages.includes(p[platform]?.state))r[platform]=p[platform];
+    r.at=e.at;r.history.push({at:e.at,kind:e.kind,patch:p});
+   }
+  }
+  return map;
+ }
+ return {stages,types,topics,valid,clean,norm,file,prepare,source,matches,classify,fold,safeUrl};
+}
+
+
+// 페이지에 로그인한 계정과 동일한 사용자만 조회한다.
+function keywordWorkspace(uid){
+ const rules=keywordRules(),{stages,types,norm,prepare,fold}=rules;
+ const host=$('tab-keywords'),q=id=>host.querySelector('#kw-'+id);
+ const prefix='kw31:',scope=prefix+(TRIAL?'example':uid)+':';
+ const buttons=['분석','추천','보관함','성과'],platforms={naver:'네이버',wp:'워드프레스'};
+ const opts=(a,v)=>a.map(n=>'<option '+(v===n?'selected':'')+'>'+esc(n)+'</option>').join('');
+ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(scope+k))??d}catch{return d}};
+ const save=(k,v)=>{try{localStorage.setItem(scope+k,JSON.stringify(v));return true}catch{return false}};
+ const fmt=at=>new Date(at).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'});
+ const btn=(act,text,cls='')=>'<button type="button" class="kw-btn '+cls+'" data-act="'+act+'">'+text+'</button>';
+ const link=(url,name)=>rules.safeUrl(url)&&url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>':'';
+ const empty=t=>'<p class="kw-empty">'+esc(t)+'</p>';
+ let tab=0,records=new Map(),remote=new Map(),busy=false,syncing=false,ready=false,limit=Number(load('limit',30))||30;
+ let batch=load('batch',[]),chosen=new Set(load('chosen',[])),pageSize=20;
+ const dates=['작성일','발행일','수정일'];
+ host.innerHTML=`
+ <div class="kw-heading"><div><h2>키워드</h2><div class="kw-muted">생활정보 · 40~60대 독자</div></div>
+ <button type="button" data-act="retry" id="kw-sync">저장 상태 확인 중</button></div>
+ <div class="kw-tabs" role="group" aria-label="키워드 메뉴">${buttons.map((b,i)=>'<button data-tab-index="'+i+'">'+b+'</button>').join('')}</div>
+ <div id="kw-feedback" role="status"></div>
+ <section id="kw-pane0">
+ <div class="kw-input card">
+ <div class="kw-row"><h3>후보 키워드 등록</h3><label class="kw-limit">한 번에 <select id="kw-limit" aria-label="등록 개수">${opts(Array.from({length:30},(_,i)=>String(i+1)),String(limit))}</select>개</label></div>
+ <p class="kw-muted">한 줄에 하나씩 붙여넣으세요. 번호와 중복은 자동으로 정리해요.</p>
+ <textarea id="kw-text" aria-label="키워드 목록" maxlength="20000" rows="6" placeholder="예시&#10;기초연금 신청 자격&#10;국민연금 예상 수령액 조회"></textarea>
+ <div class="kw-row"><label class="kw-file">CSV · JSON 가져오기<input id="kw-file" type="file" accept=".csv,.json"></label><b id="kw-count"></b></div>
+ <div id="kw-validation" class="kw-muted"></div>
+ <details><summary>파일 형식과 저장 안내</summary><p>UTF-8 CSV의 keyword 또는 키워드 열을 읽어요. 제목 행이 없으면 첫 열을 사용해요. JSON은 문자열 배열 또는 keyword 속성이 있는 객체 배열을 사용하세요. 이번 단계는 키워드 열만 가져와요.</p>
+ <p>입력 중인 목록은 이 브라우저에 임시 저장해요. 분석을 시작하면 내 계정에 저장을 시도해요. 인증키나 개인정보는 입력하지 마세요.</p></details>
+ <button id="kw-run" disabled class="kw-btn primary" data-act="run">기초 분석 시작</button>
+ <div id="kw-progress" role="status"></div>
+ </div>
+ <div class="card"><div class="kw-row"><h3>최근 분석</h3>${btn('archive','보관함 열기 →','ghost')}</div>
+ <p class="kw-muted">분류와 제목 중복을 검사해요. 검색량과 경쟁도는 연동 전까지 미확인으로 표시해요.</p>
+ <div id="kw-recent"></div></div></section>
+ <section id="kw-pane1" hidden><div class="card"><h3>작성 후보</h3>
+ <div id="kw-funnel"></div>
+ <p class="kw-muted">핵심 주제 3개 · 시의성 1개 · 장기 유입 1개가 목표예요. 검색량과 평가 근거가 없어 자동 추천은 보류 중이에요.</p>
+ <div class="kw-row"><h4>직접 선택한 키워드</h4>${btn('archive','보관함에서 선택','ghost')}</div><div id="kw-picks"></div></div></section>
+ <section id="kw-pane2" hidden><div class="card">
+ <div class="kw-row"><h3 id="kw-total">보관함</h3>${btn('again','선택 재분석','primary')}</div>
+ <div class="kw-filter">
+ <input type="search" id="kw-search" placeholder="키워드나 대표 주제 검색" aria-label="보관함 검색">
+ <select id="kw-platform" aria-label="플랫폼">${opts(['모든 플랫폼','네이버','워드프레스'])}</select>
+ <select id="kw-state" aria-label="작성 상태">${opts(['모든 상태',...stages])}</select>
+ <select id="kw-type" aria-label="세부 주제">${opts(['모든 분류',...types])}</select>
+ </div>
+ <div class="kw-row"><span id="kw-match" class="kw-muted"></span>${btn('clear','선택 해제','ghost')}</div>
+ <div id="kw-list"></div></div></section>
+ <section id="kw-pane3" hidden><div class="card"><div class="kw-row"><h3>내 사이트 검색 성과</h3><a href="#posts">글 성과 ↗</a></div>
+ <p class="kw-muted">어제까지 30일 · Search Console 검색어와 띄어쓰기를 제외하고 일치하는 기록이에요. 전체 시장 검색량과 다릅니다.</p>
+ <div id="kw-results"></div></div></section>
+ <dialog id="kw-detail" aria-labelledby="kw-dtitle"><form id="kw-form"></form></dialog>`;
+ function say(msg,error=false){q('feedback').textContent=msg;q('feedback').classList.toggle('warn',error)}
+ function syncLabel(t){q('sync').textContent=t;q('sync').disabled=syncing||busy}
+ function events(){
+  const found=[];
+  for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);
+   if(k?.startsWith(scope+'event:')){
+    const e=load(k.slice(scope.length),null);if(e?.changes)found.push(e);
+   }
+  }
+  return found;
+ }
+ function merged(){
+  const all=new Map(remote);for(const e of events())if(!all.has(e.key))all.set(e.key,e);
+  const ordered=[...all.values()].sort((a,b)=>a.at-b.at||a.key.localeCompare(b.key));
+  records=fold(ordered);
+  const last=ordered.filter(e=>e.changes.some(p=>p.check)).at(-1);
+  if(last)batch=last.changes.map(p=>p.id);
+ }
+ function pending(){return events().filter(e=>!remote.has(e.key))}
+ async function sync(){
+  if(syncing||busy)return;
+  syncing=true;syncLabel('저장 확인 중…');
+  let label='';q('run').disabled=true;
+  try{
+   merged();
+   if(TRIAL){label='체험용 · 이 기기에 저장';return}
+   if(!uid||!sb)throw Error('session');
+   const auth=await sb.auth.getSession();
+   if(auth.data?.session?.user?.id!==uid)throw Error('session');
+   const fresh=new Map();
+   for(let i=0;;i+=500){
+    const {data,error}=await sb.from('settings').select('key,value').eq('user_id',uid).like('key',prefix+'%').order('key').range(i,i+499);
+    if(error)throw error;
+    for(const {key,value} of data){
+     if(key===value?.key&&value.version==='3.1'&&Array.isArray(value.changes)&&value.changes.every(p=>p&&typeof p.word==='string'))fresh.set(key,value);
+    }
+    if(data.length<500)break;
+   }
+   remote=fresh;
+   for(const e of pending()){
+    const {error}=await sb.from('settings').insert({user_id:uid,key:e.key,value:e});
+    if(error)throw error;
+    remote.set(e.key,e);
+   }
+   label=remote.size?'계정 저장 완료 · 새로고침':'계정 조회 완료 · 새로고침';
+  }catch(e){
+   label=e.message==='session'?'로그인 확인 · 재시도':e.code==='42501'?'기기 보관 · 권한 확인':'기기 보관 · 재시도';
+   if(!TRIAL)say('계정 동기화가 끝나지 않았어요. '+(e.code==='42501'?'저장 권한을 확인해 주세요.':'연결을 확인하고 위 버튼을 눌러 다시 시도하세요.'),true);
+  }finally{
+   syncing=false;ready=true;syncLabel(label);
+   try{merged();refresh()}catch{ready=false;say('기기 저장소를 열 수 없어요. 브라우저의 데이터 저장 설정을 확인하세요.',true)}
+  }
+ }
+ function commit(changes,kind){
+  const key=prefix+crypto.randomUUID(),e={key,version:'3.1',at:Date.now(),kind,changes};
+  if(!save('event:'+key,e))throw Error('저장 공간이 부족해요. 입력을 유지했어요. 공간을 확보하고 다시 시도하세요.');
+  merged();
+ }
+ function inspect(){
+  const v=prepare(q('text').value,records);
+  q('count').textContent='신규 '+v.fresh.length+' / '+limit;
+  q('validation').textContent=[v.dupes.length?'중복 '+v.dupes.length+'줄 제외':'',v.existing.length?'이미 보관한 키워드 '+v.existing.length+'개 유지':'',v.bad.length?'수정할 줄 '+v.bad.slice(0,10).join(', ')+' · 문자 포함 100자 이내로 입력하세요.':'',v.fresh.length>limit?'한 번에 '+limit+'개까지 등록하세요.':''].filter(Boolean).join(' · ');
+  q('run').disabled=!ready||busy||syncing||!v.fresh.length||v.bad.length>0||v.fresh.length>limit;
+  return v;
+ }
+ function switchTo(i){
+  tab=i;host.querySelectorAll('[data-tab-index]').forEach((el,j)=>{el.setAttribute('aria-pressed',String(j===i));q('pane'+j).hidden=i!==j});
+  if(i===3)performanceTab();
+ }
+ function selected(){return [...chosen].map(k=>records.get(k)).filter(Boolean)}
+ function renderCard(r){
+  const flags=r.check?.hits||[];
+  return '<article class="kw-item" data-id="'+esc(r.id)+'"><div class="kw-row"><label><input type="checkbox" data-pick '+(chosen.has(r.id)?'checked':'')+'><b>'+esc(r.word)+'</b></label>'+btn('copy','복사','ghost')+'</div>'+
+  '<div class="kw-meta">'+esc([r.group?.topic,r.group?.type,r.group?.detail].filter(Boolean).join(' › '))+'</div>'+
+  '<div class="kw-badges"><span>네이버 · '+esc(r.naver.state)+'</span><span>워드프레스 · '+esc(r.wp.state)+'</span></div>'+
+  '<div class="kw-row"><small class="'+(flags.length?'review':'')+'">'+(flags.length?'유사 제목 '+flags.length+'건 검토':'보유 제목 일치 없음')+'</small>'+btn('open','상세 · 수정','ghost')+'</div></article>';
+ }
+ function cards(arr,msg){return arr.length?arr.map(renderCard).join(''):empty(msg)}
+ function list(){
+  const text=norm(q('search').value),p=q('platform').selectedIndex,st=q('state'),type=q('type');
+  const arr=[...records.values()].reverse().filter(r=>[r.word,...Object.values(r.group||{})].some(z=>norm(z).includes(text))&&(!type.selectedIndex||r.group?.type===type.value)&&(!st.selectedIndex||(!p?[r.naver,r.wp]:[p===1?r.naver:r.wp]).some(x=>x.state===st.value))).sort((a,b)=>b.at-a.at);
+  q('match').textContent=arr.length+'개 표시 대상 · '+selected().length+'개 선택';
+  q('list').innerHTML=cards(arr.slice(0,pageSize),'조건에 맞는 키워드가 없어요.')+(arr.length>pageSize?btn('more','더 보기'):'');
+  host.querySelector('[data-act=again]').disabled=busy||syncing||!selected().length;
+ }
+ function refresh(){
+  inspect();list();
+  const latest=batch.map(id=>records.get(id)).filter(Boolean);
+  q('recent').innerHTML=cards(latest,'목록을 붙여넣고 기초 분석을 시작하세요.');
+  q('total').textContent='보관함 '+records.size+'개';
+  q('funnel').textContent='최근 후보 '+latest.length+'개   →   정밀 분석 대기   →   추천 미확정';
+  q('picks').innerHTML=cards(selected(),'보관함에서 작성할 키워드를 선택해 주세요.');
+  if(tab===3)performanceTab();
+ }
+ function edit(r){
+  const f=q('form');
+  f.dataset.id=r.id;
+  f.innerHTML=`<div class="kw-row"><h3 id="kw-dtitle">${esc(r.word)}</h3>${btn('close','닫기','ghost')}</div>
+   <div class="kw-muted">원문 · ${esc(r.raw)}<br>검색량 · 추세 · 경쟁도 · 점수 미확인</div>
+   <div class="kw-grid"><label>대표 주제<input name="topic" maxlength="60" list="kw-topics" value="${esc(r.group.topic)}"></label>
+   <datalist id="kw-topics">${rules.topics.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist>
+   <label>세부 주제<select name="type">${opts(types,r.group.type)}</select></label></div>
+   <label>세부 키워드<input name="detail" maxlength="140" value="${esc(r.group.detail)}"></label>
+   <h4>중복 검토</h4>
+   <div class="kw-muted">${(r.check?.hits||[]).map(h=>esc(h.platform+' · '+h.label+' · '+h.title)).join('<br>')||'수집된 글·아이디어·보관함에서 비슷한 제목을 찾지 못했어요.'}<br>다른 플랫폼의 같은 키워드는 사용할 수 있어요. 의미상 중복은 직접 확인하세요.</div>
+   ${Object.entries(platforms).map(([k,name])=>`<fieldset><legend>${name}</legend>
+    <label>작성 상태<select name="${k}State">${opts(stages,r[k].state)}</select></label>
+    <label>게시물 URL<input name="${k}Url" type="url" maxlength="500" value="${esc(r[k].url)}" placeholder="https://…"></label>
+    <div class="kw-grid">${dates.map((d,i)=>'<label>'+d+'<input type="date" name="'+k+i+'" value="'+esc(r[k].dates?.[i])+'"></label>').join('')}</div>
+    ${link(r[k].url,'게시물 열기')}</fieldset>`).join('')}
+   <p class="kw-muted">상태만 기록하며 게시물이 발행되지는 않아요. 발행 완료는 실제 주소와 발행일을 확인한 뒤 선택하세요.</p>
+   <details><summary>이력 ${r.history.length}건</summary>${r.history.slice().reverse().map(e=>'<p>'+esc(fmt(e.at)+' · '+e.kind+' · '+(e.patch.check?'유사 제목 '+e.patch.check.hits.length+'건':[e.patch.naver?.state,e.patch.wp?.state].filter(Boolean).join(' / ')))+'</p>').join('')}</details>
+   <div role="alert" id="kw-err"></div><button class="kw-btn primary" type="submit">변경 내용 저장</button>`;
+  q('detail').showModal();q('detail').scrollTop=0;
+ }
+ q('form').onsubmit=ev=>{
+  ev.preventDefault();const f=ev.currentTarget,d=new FormData(f),r=records.get(f.dataset.id);
+  try{
+   if(busy||syncing)throw Error('저장이 끝난 뒤 다시 시도하세요.');
+   const group={topic:d.get('topic').trim()||'미분류',type:d.get('type'),detail:d.get('detail').trim()};
+   if(!rules.valid(group.topic)||(group.detail&&!rules.valid(group.detail)))throw Error('주제와 세부 키워드에는 일반 텍스트만 입력하세요.');
+   const patch={word:r.word,id:r.id,raw:r.raw};
+   if(JSON.stringify(group)!==JSON.stringify(r.group))patch.group=group;
+   for(const k of Object.keys(platforms)){
+    const v={state:d.get(k+'State'),url:d.get(k+'Url').trim(),dates:dates.map((_,i)=>d.get(k+i))};
+    if(!rules.safeUrl(v.url))throw Error('로그인 정보, ? 또는 #이 없는 공개 HTTPS 게시물 주소를 입력하세요.');
+    if(v.state==='발행 완료'&&(!v.url||!v.dates[1]||v.dates[1]>today))throw Error(platforms[k]+' 발행일과 URL을 확인하세요.');
+    if(v.dates[0]&&v.dates[1]&&v.dates[0]>v.dates[1])throw Error('발행일이 작성일보다 빨라요.');
+    if(v.state!==r[k].state||v.url!==(r[k].url||'')||v.dates.some((v,i)=>v!==(r[k].dates?.[i]||'')))patch[k]=v;
+   }
+   if(Object.keys(patch).length>3){commit([patch],'작성 정보 수정');say('기기에 저장했어요.');refresh();sync()}
+   q('detail').close();
+  }catch(e){q('err').textContent=e.message}
+ };
+ let perfSeq=0;
+ async function performanceTab(){
+  const n=++perfSeq,arr=selected().length?selected():[...records.values()];
+  const box=q('results');
+  if(!arr.length){box.innerHTML=empty('키워드를 등록하면 검색어 기록과 비교할 수 있어요.');return}
+  box.textContent='검색어 확인 중…';
+  const from=addDays(yest,-29);
+  try{
+   const data=await getTerms(from,yest);
+   if(n!==perfSeq)return;
+   if(failedReports.has('t'+from+'~'+yest))throw Error();
+   const matches=new Map();
+   for(const t of data){
+    const k=norm(t.query),o=matches.get(k)||{imp:0,clicks:0,pos:0,weight:0};
+    o.imp+=t.impressions;o.clicks+=t.clicks;if(t.position!=null){o.pos+=t.position*t.impressions;o.weight+=t.impressions}matches.set(k,o);
+   }
+   box.innerHTML='<p class="kw-muted">'+(selected().length?'선택한 키워드':'전체 보관함')+' · 최근 검색어 최대 500개에서 대조</p>'+arr.map(r=>{
+    const t=matches.get(r.id);
+    return '<div class="kw-item"><b>'+esc(r.word)+'</b><p>'+(t?'노출 '+num(t.imp)+'회 · 클릭 '+num(t.clicks)+'회 · CTR '+(t.imp?(100*t.clicks/t.imp).toFixed(1)+'%':'–')+' · 평균 순위 '+(t.weight?(t.pos/t.weight).toFixed(1):'–'):'일치하는 검색 기록 미확인')+'</p></div>';
+   }).join('');
+  }catch{box.innerHTML=empty('검색어 조회에 실패했어요. 글 성과 메뉴에서 연결을 확인하세요.')}
+ }
+ function feed(){
+  return [...POSTS.filter(p=>p.title).map(p=>rules.source(p.title,chName(p.channel))),...IDEAS.filter(p=>p.title).map(p=>rules.source(p.title,'아이디어'))];
+ }
+ function run(again){
+  if(busy||syncing||!ready)return;
+  const input=again?selected():inspect().fresh;
+  if(!input.length||input.length>limit){say('1~'+limit+'개를 선택하세요.',true);return}
+  const work={original:q('text').value,items:input.map(({id,word,raw})=>({id,word,raw})),again,at:Date.now()};
+  if(load('job',null)){say('중단된 분석을 먼저 이어서 완료하세요.',true);switchTo(0);return}
+  if(!save('job',work)){say('기기에 진행 상태를 저장할 공간이 없어요.',true);return}
+  processJob(work);
+ }
+ async function processJob(work){
+  if(busy||syncing)return;
+  busy=true;syncLabel('기초 분석 중');inspect();q('text').readOnly=true;q('file').disabled=true;
+  const progress=q('progress'),changes=[];
+  try{
+   const src=feed(),all=new Map(records);
+   for(const p of work.items)all.set(p.id,p);
+   const other=[...all.values()].map(r=>rules.source(r.word,'보관함'));
+   for(const p of work.items){
+    const prev=records.get(p.id);
+    if(prev&&!work.again)continue;
+    const hits=rules.matches(p,[...src,...other.filter(z=>z.id!==p.id)]);
+    const patch={...p,check:{hits,rule:'3.1',at:work.at}};
+    if(!prev)patch.group=rules.classify(p.word);
+    for(const k of Object.keys(platforms))if(!prev||stages.indexOf(prev[k].state)<2)patch[k]={...prev?.[k],state:'분석 완료'};
+    changes.push(patch);
+    progress.textContent='제목과 분류 확인 중 · '+changes.length+' / '+work.items.length;
+    if(changes.length%4===0)await new Promise(done=>setTimeout(done,18));
+   }
+   if(changes.length)commit(changes,work.again?'기초 재분석':'기초 분석');
+   batch=work.items.map(p=>p.id);save('batch',batch);
+   if(!work.again&&q('text').value===work.original){q('text').value='';save('draft','')}
+   save('job',null);
+   const result='기초 분석 완료 '+changes.length+'개 · 실패 0개 · '+fmt(work.at);
+   save('result',result);progress.textContent=result;say(result);
+   if(work.again)switchTo(0);
+  }catch(e){
+   say('분석 보류 '+work.items.length+'개 · '+e.message,true);progress.innerHTML=btn('resume','분석 다시 시도');
+  }finally{busy=false;q('text').readOnly=false;q('file').disabled=false;refresh();await sync()}
+ }
+ q('text').value=load('draft','');
+ q('progress').textContent=load('result','');
+ q('text').oninput=()=>{if(!save('draft',q('text').value))say('입력 임시 저장 실패',true);inspect()};
+ q('limit').onchange=()=>{limit=Number(q('limit').value);save('limit',limit);inspect()};
+ q('file').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+   if(file.size>256000)throw Error('파일 크기를 250KB 이하로 줄여 주세요.');
+   const data=rules.file(await file.text(),file.name);
+   const next=[q('text').value,data].filter(Boolean).join('\n');
+   if(next.length>20000)throw Error('2만 자 이내로 나누어 주세요.');
+   q('text').value=next;q('text').oninput();say('목록을 불러왔어요. 입력 내용을 확인한 뒤 기초 분석을 시작하세요.');
+  }catch(err){say(err.message,true)}finally{e.target.value=''}
+ };
+ for(const id of ['search','platform','state','type'])q(id).oninput=()=>{pageSize=20;list()};
+ host.addEventListener('change',e=>{
+  if(!e.target.hasAttribute('data-pick'))return;
+  const id=e.target.closest('article').dataset.id;
+  if(e.target.checked)chosen.add(id);else chosen.delete(id);
+  save('chosen',[...chosen]);refresh();
+ });
+ host.addEventListener('click',async e=>{
+  const el=e.target.closest('button');if(!el)return;
+  if(el.dataset.tabIndex!=null){switchTo(+el.dataset.tabIndex);return}
+  const r=records.get(el.closest('article')?.dataset.id);
+  switch(el.dataset.act){
+   case 'archive':switchTo(2);host.scrollIntoView({block:'start'});break;
+   case 'retry':say('');await sync();break;
+   case 'run':run(false);break;
+   case 'again':run(true);break;
+   case 'resume':{const j=load('job',null);if(j)processJob(j);break}
+   case 'open':if(r)edit(r);break;
+   case 'close':q('detail').close();break;
+   case 'more':pageSize+=20;list();break;
+   case 'clear':chosen.clear();save('chosen',[]);refresh();break;
+   case 'copy':try{await navigator.clipboard.writeText(r.word);el.textContent='복사 완료'}catch{say('자동 복사가 차단됐어요. 제목을 길게 눌러 복사하세요.',true)}break;
+  }
+ });
+ switchTo(0);
+ sync().then(()=>{if(load('job',null))q('progress').innerHTML='중단된 분석이 있어요. '+btn('resume','이어서 분석')});
+ return ()=>{switchTo(0);if(!busy&&!syncing)sync()};
+}
+
+
+// <!-- /KW31 -->
+let kwOpen=null,kwUser=null;
 function showTab(t){
- $('mobileNav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',(b.dataset.tab?b.dataset.tab===t:['ideas','health'].includes(t))?'page':'false'));
+ if(t==='keywords'&&!TRIAL&&!kwUser)return;
+ $('mobileNav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',(b.dataset.tab?b.dataset.tab===t:['ideas','health','cal'].includes(t))?'page':'false'));
 TAB=t;TABS.forEach(k=>$('tab-'+k).hidden=k!==t);$('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
   if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
+  if(t==='keywords'){if(kwOpen)kwOpen();else kwOpen=keywordWorkspace(kwUser)}
   if(t==='home')renderHome();if(t==='money')renderMoney();if(t==='posts')renderPosts();if(t==='cal')renderCal();if(t==='health')renderHealth();if(t==='ideas')renderIdeas()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)showTab(b.dataset.tab)});
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.includes(t)&&t!==TAB)showTab(t)});
@@ -1358,7 +1818,7 @@ let rT;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{if(TAB
 function alertBar(m){const d=$('trialBar');d.hidden=false;d.textContent=m;d.style.background='var(--badbg)';d.style.color='var(--bad)'}
 
 function start(){
-  $('login').hidden=true;['home','money','posts','cal','health','ideas'].forEach(k=>$('tab-'+k).hidden=true);$('nav').hidden=false;
+  $('login').hidden=true;['home','money','posts','cal','health','ideas','keywords'].forEach(k=>$('tab-'+k).hidden=true);$('nav').hidden=false;
   $('openMore').hidden=$('mobileNav').hidden=false;
   $('mobileUser').hidden=$('logoutBtn').hidden;
   $('mobileEmail').textContent=$('who').textContent;
@@ -1386,7 +1846,8 @@ async function boot(){
     sb=supabase.createClient(SB_URL,SB_KEY,{auth:{storage,persistSession:true,autoRefreshToken:true}});
   }
   const {data}=await sb.auth.getSession();
-  if(!data.session){$('nav').hidden=true;$('login').hidden=false;['home','money','posts','cal','health','ideas'].forEach(k=>$('tab-'+k).hidden=true);$('email').focus();return}
+  if(!data.session){$('nav').hidden=true;$('login').hidden=false;['home','money','posts','cal','health','ideas','keywords'].forEach(k=>$('tab-'+k).hidden=true);$('email').focus();return}
+  kwUser=data.session.user.id;
   $('who').textContent=data.session.user.email;$('logoutBtn').hidden=false;
   try{await loadLive()}catch(e){alertBar('숫자를 불러오지 못했어요: '+(e.message||e))}
   start();
