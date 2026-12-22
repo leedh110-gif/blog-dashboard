@@ -103,6 +103,10 @@ main{max-width:1240px;margin:auto;padding:20px}
 #login{max-width:400px;margin:60px auto;background:var(--card);border-radius:20px;padding:28px}
 #login h2{margin:0 0 6px;font-size:24px}
 #login form{display:grid;gap:10px;margin-top:16px}
+#login form[hidden]{display:none}
+#login :is(#forgotStatus,#resetStatus){font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#login input{min-width:0;width:100%;box-sizing:border-box} 
+#login input[type=checkbox]{width:18px}
 #loginErr{color:var(--bad);font-size:14px;min-height:1.2em}
 </style>
 <main>
@@ -229,7 +233,23 @@ main{max-width:1240px;margin:auto;padding:20px}
 <label><input id="stay" type="checkbox">자동 로그인 (개인 기기 전용)</label>
 <p class="mute" style="font-size:13px">비밀번호는 브라우저의 저장 안내에서 승인해 주세요. 공용 기기에서는 저장과 자동 로그인을 끄세요.</p>
 <button class="btn pri" type="submit">들어가기</button>
-    <div id="loginErr"></div>
+    <button class="btn" id="forgotPassword" type="button">비밀번호 찾기</button>
+    <div id="loginErr" role="status" aria-live="polite"></div>
+  </form>
+  <form id="forgotForm" hidden>
+    <p class="mute">가입한 이메일을 입력하면 새 비밀번호를 설정하는 링크를 보내드려요.</p>
+    <input id="recoveryEmail" type="email" autocomplete="email" placeholder="가입한 이메일" required aria-label="가입한 이메일">
+    <button class="btn pri" type="submit">재설정 이메일 보내기</button>
+    <button class="btn" id="forgotBack" type="button">로그인으로 돌아가기</button>
+    <p id="forgotStatus" role="status" aria-live="polite"></p>
+  </form>
+  <form id="resetForm" hidden>
+    <p class="mute">새 비밀번호를 두 번 입력해 주세요. 8자 이상 권장합니다.</p>
+    <input id="newPassword" type="password" minlength="8" autocomplete="new-password" placeholder="새 비밀번호" required aria-label="새 비밀번호">
+    <input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" placeholder="새 비밀번호 확인" required aria-label="새 비밀번호 확인">
+    <button class="btn pri" id="resetSubmit" type="submit">새 비밀번호 저장</button>
+    <button class="btn" id="resetBack" type="button">취소하고 로그인하기</button>
+    <p id="resetStatus" role="status" aria-live="polite"></p>
   </form>
 </section>
 
@@ -2649,6 +2669,31 @@ function start(){
   try{const v=JSON.parse(localStorage.getItem('dash.period')||'null');if(v&&v.P){P=v.P;CA=v.CA||'';CB=v.CB||''}}catch(_){}paintPbars();
   const t=location.hash.slice(1);showTab(TABS.includes(t)?t:'home');
 }
+const recoveryLink='https://leedh110-gif.github.io/blog-dashboard/?reset=1';
+const recoveryHash=new URLSearchParams(location.hash.slice(1));
+const recoveryRequested=new URLSearchParams(location.search).get('reset')==='1'||recoveryHash.get('type')==='recovery';
+const recoveryToken=recoveryHash.get('type')==='recovery'?recoveryHash.get('access_token'):null;
+let recoverySession=null;
+function loginMode(mode){
+ $('login').hidden=false;
+ for(const [form,shown] of [['loginForm','login'],['forgotForm','forgot'],['resetForm','reset']])$(form).hidden=mode!==shown;
+ $('login').querySelector('h2').textContent=mode==='forgot'?'비밀번호 찾기':mode==='reset'?'새 비밀번호 설정':'로그인';
+}
+function hidePrivateViews(){
+ kwUser=null;
+ for(const id of ['nav','mobileNav','openMore','mobileUser','logoutBtn','home','money','posts','cal','health','ideas','keywords']){
+   const el=$(id)||$('tab-'+id);if(el)el.hidden=true;
+ }
+ $('who').textContent='';
+}
+function showRecovery(session){
+ recoverySession=session;
+ hidePrivateViews();
+ loginMode('reset');
+ $('resetSubmit').disabled=!session;
+ $('resetStatus').textContent=session?'이메일 인증이 완료됐어요.':'재설정 링크가 만료되었거나 유효하지 않아요. 다시 요청해 주세요.';
+ history.replaceState(null,'',location.pathname+'?reset=1');
+}
 async function boot(){
   if(TRIAL){
     $('trialBar').hidden=false;sample();
@@ -2667,9 +2712,21 @@ async function boot(){
     };
     $('stay').onchange=()=>{keep=$('stay').checked};
     sb=supabase.createClient(SB_URL,SB_KEY,{auth:{storage,persistSession:true,autoRefreshToken:true}});
+    sb.auth.onAuthStateChange?.((event,session)=>{
+      if(event==='PASSWORD_RECOVERY'&&session)showRecovery(session);
+    });
   }
   const {data}=await sb.auth.getSession();
-  if(!data.session){$('nav').hidden=true;$('login').hidden=false;['home','money','posts','cal','health','ideas','keywords'].forEach(k=>$('tab-'+k).hidden=true);$('email').focus();return}
+  if(recoveryRequested||recoverySession){
+    if(!recoverySession)showRecovery(recoveryToken&&data.session?.access_token===recoveryToken?data.session:null);
+    return;
+  }
+  if(!data.session){$('nav').hidden=true;$('login').hidden=false;['home','money','posts','cal','health','ideas','keywords'].forEach(k=>$('tab-'+k).hidden=true);$('email').focus();
+    if(new URLSearchParams(location.search).get('passwordChanged')==='1'){
+      $('loginErr').textContent='비밀번호 변경 완료! 새 비밀번호로 로그인해 주세요.';
+      history.replaceState(null,'',location.pathname);
+    }
+    return}
   const sessionUid=data.session.user.id;
   $('who').textContent=data.session.user.email;$('logoutBtn').hidden=false;
   try{await loadLive()}catch(e){
@@ -2682,7 +2739,53 @@ async function boot(){
   kwUser=sessionUid;$('trialBar').hidden=true;
   start();
 }
-$('loginForm').addEventListener('submit',async e=>{
+$('forgotPassword').onclick=()=>{
+ $('recoveryEmail').value=$('email').value;
+ $('forgotStatus').textContent='';
+ loginMode('forgot');
+ $('recoveryEmail').focus();
+};
+$('forgotBack').onclick=()=>loginMode('login');
+$('forgotForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=e.currentTarget.querySelector('[type=submit]');
+ if(button.disabled)return;
+ button.disabled=true;$('forgotStatus').textContent='이메일 보내는 중…';
+ try{
+   const {error}=await sb.auth.resetPasswordForEmail($('recoveryEmail').value.trim(),{redirectTo:recoveryLink});
+   $('forgotStatus').textContent=error?'메일을 보내지 못했어요. 이메일을 확인하거나 잠시 후 다시 시도해 주세요.':'등록된 이메일이라면 재설정 링크가 발송돼요. 받은 편지함과 스팸함을 확인해 주세요.';
+ }catch{$('forgotStatus').textContent='연결을 확인한 후 다시 시도해 주세요.'}
+ finally{button.disabled=false}
+});
+$('resetBack').onclick=async()=>{
+ if(recoverySession)await sb.auth.signOut({scope:'local'});
+ location.replace(recoveryLink.split('?')[0]);
+};
+$('resetForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!recoverySession||$('resetSubmit').disabled)return;
+ const password=$('newPassword').value;
+ if(password.length<8||password!==$('confirmPassword').value){
+   $('resetStatus').textContent='8자 이상 비밀번호를 두 칸에 똑같이 입력해 주세요.';return;
+ }
+ $('resetSubmit').disabled=true;$('resetBack').disabled=true;$('resetStatus').textContent='저장 중…';
+ try{
+   const {data}=await sb.auth.getSession();
+   if(!data.session||data.session.user.id!==recoverySession.user.id)throw Error('session');
+   const {error}=await sb.auth.updateUser({password});
+   if(error){
+     $('resetStatus').textContent='비밀번호를 변경하지 못했어요. 다른 비밀번호를 입력하거나 재설정 링크를 다시 요청해 주세요.';
+     return;
+   }
+   $('newPassword').value=$('confirmPassword').value='';
+   $('resetStatus').textContent='변경 완료! 새 비밀번호로 로그인해 주세요.';
+   recoverySession=null;
+   await sb.auth.signOut({scope:'local'});
+   location.replace(recoveryLink.split('?')[0]+'?passwordChanged=1');
+ }catch{$('resetStatus').textContent='인증 또는 연결을 확인하고 다시 시도해 주세요.'}
+ finally{$('resetSubmit').disabled=!recoverySession;$('resetBack').disabled=false}
+});
+  $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();$('loginErr').textContent='';
   const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value});
   if(error){$('loginErr').textContent='로그인하지 못했어요. 이메일과 비밀번호를 확인해 주세요.';return}
