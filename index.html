@@ -202,6 +202,19 @@ main{max-width:1240px;margin:auto;padding:20px}
 #kw-writer textarea{width:100%;min-height:180px;font-size:16px}
 @media(max-width:620px){#kw-signals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+#tab-keywords .ks-panel{background:#f3f7ff;color:#243553;--card:white;--mute:#516383;--ink:#213456;--kw:#1e50ab;border:1px solid #dce7ff;border-radius:16px;padding:15px;margin:12px 0;overflow-wrap:anywhere}
+#tab-keywords .ks-panel h3,#tab-keywords .ks-panel h4{margin:4px 0;color:#1c459c}
+#tab-keywords .ks-grade{background:white;border-radius:12px;padding:10px;margin:6px 0;font-size:14px;color:#435476}
+#tab-keywords .ks-grade b{color:#164cb2}
+#tab-keywords .ks-panel summary,#kw-agenda summary{cursor:pointer;padding:11px 0;font-weight:700;color:#224a93}
+#kw-detail .ks-panel details[open]{background:white;padding:8px;border-radius:10px}
+#kw-detail .ks-panel :is(input,select,label,.kw-grid){min-width:0;max-width:100%}
+#kw-detail .ks-choice{display:flex;align-items:center;gap:8px;min-height:44px}
+#kw-detail .ks-choice input{width:22px;flex:none}
+#kw-agenda{overflow-wrap:anywhere}
+#kw-scope,#kw-month{max-width:100%;width:100%;min-height:44px}
+@media(max-width:500px){#tab-keywords .ks-panel{padding:10px}}
+
 </style>
 <!-- /KWCSS -->
 <section id="tab-keywords" hidden></section>
@@ -1535,6 +1548,7 @@ function keywordRules(){
     let r=map.get(p.id);
     if(r&&e.kind==='기초 분석'){r.history.push({at:e.at,kind:'중복 등록 보존',patch:p});continue}
     if(!r){r={group:classify(p.word),id:p.id,word:p.word,raw:p.raw,history:[],naver:{state:stages[0]},wp:{state:stages[0]}};map.set(p.id,r)}
+    for(const k of ['policy','naverReview','wpReview','selection'])if(p[k]&&typeof p[k]==='object')r[k]=p[k];
     if(p.group&&typeof p.group.topic==='string'&&typeof p.group.type==='string')r.group=p.group;
     if(p.check&&Array.isArray(p.check.hits))r.check=p.check;
     for(const platform of ['naver','wp'])if(stages.includes(p[platform]?.state))r[platform]=p[platform];
@@ -1687,6 +1701,231 @@ function marketView(m,esc){
  }).join('');
 }
 
+function keywordPlanner(rules,market){
+ const categories=['핵심 확장','시의성','장기 유입'],weights={naver:[25,20,20,15,5,10,5],wp:[25,15,10,15,20,10,5]};
+ const names=['노출 기회','검색 수요','시의성','독자','수익성','확장성','공식 자료'];
+ const stages=['발굴','분석 대기','분석 완료'];
+ function demand(x,wp){
+  const [lo,hi]=wp?[100,3000]:[500,10000];
+  const m=String(x).replace(/[,\s]/g,'').match(/^(\d+)(?:[~–-](\d+))?$/);
+  if(!m)return null;
+  const a=+m[1],b=+(m[2]??a);
+  return b===0?0:a>=lo&&b<=hi?1:a>0&&(a>hi||b<lo)?.5:null;
+ }
+ const val=x=>['0','0.5','1'].includes(x)?+x:null;
+ function opportunity(v){
+  const rows=v.docs||[],n=rows.length,ratio=k=>rows.filter(x=>x[k]==='예').length/n;
+  const known=k=>rows.every(x=>['예','아니요'].includes(x[k]));
+  const complete=n>=3&&v.reason&&v.date&&v.intent&&rows.every(x=>x.title&&x.url&&rules.safeUrl(x.url));
+  const a=ratio('strong'),b=ratio('old');
+  const parts=[known('strong')?(a>=.7?0:a>=.4?.5:1):null,val(v.gap),known('old')?(b>=.5?1:b>=.2?.5:0):null,val(v.solve),val(v.extra),val(v.fit)];
+  const score=complete&&!parts.includes(null)?parts.reduce((s,p,i)=>s+p*[25,25,20,15,5,10][i],0):null;
+  return {score,n,official:rows.filter(x=>x.type==='공식기관').length,major:rows.filter(x=>x.type==='대형 사이트').length,
+   level:score==null?'검토 필요':score>=85?'매우 낮음':score>=70?'낮음':score>=55?'보통':score>=40?'높음':'매우 높음'};
+ }
+ function grade(r,k,day,hits=[]){
+  const v=r[k+'Review']||{},p=r.policy||{},wp=k==='wp',m=r.market||{},o=opportunity(v);
+  const raw=wp?m['Google Ads']?.google:market.total(m['네이버 검색광고']||m['서핑']);
+  const d=demand(raw,wp),end=p.end&&p.end<day;
+  const sourced=p.url&&rules.safeUrl(p.url)&&p.agency&&p.title&&p.checked;
+  const values=[o.score==null?null:o.score/100,v.exception&&v.reason&&v.date&&raw!=null&&raw!==''?1:d,...['timely','audience','income','expand'].map(x=>v.reason&&v.date?val(v[x]):null),sourced?val(p.status):null];
+  const missing=[],parts=[];let covered=0,points=0;
+  values.forEach((x,i)=>{
+   const w=weights[k][i];
+   if(x===null){missing.push(names[i]);return}
+   covered+=w;points+=x*w;parts.push(names[i]+' '+x*w+'/'+w);
+  });
+  const score=covered?points*100/covered:null;
+  const blocked=!stages.includes(r[k]?.state)?r[k]?.state:end?'마감':hits.some(h=>h.exact)?'동일 글':v.safe!=='확인'?'중복·정책 검토':values[3]===0||values[2]===0||values[6]===0?'대상·현행성 확인':missing.length?'검증 대기':score>=90?'최우선':score>=80?'추천':score>=70?'후보':score>=60?'추가 분석':'보류';
+  return {k,o,covered,score,parts,missing,label:blocked,ok:['최우선','추천','후보'].includes(blocked),demand:values[1]};
+ }
+ function rank(records,day,posts){
+  const src=posts.filter(p=>p.title).map(p=>({...rules.source(p.title,p.channel),url:p.url}));
+  const rows=records.slice(0,30).map(r=>{
+   const hits=k=>src.filter(x=>x.id===r.id&&(k==='wp'?x.platform==='wp':x.platform.startsWith('naver:'))).map(()=>({exact:true}));
+   const grades=['naver','wp'].map(k=>grade(r,k,day,hits(k)));
+   const best=grades.filter(x=>x.ok).sort((a,b)=>b.score-a.score)[0];
+   const g=market.signals(r.market?.['Google Ads']),kind=categories.includes(r.policy?.kind)?r.policy.kind:g.flags.includes('급상승')?categories[1]:g.flags.includes('장기 유입형')?categories[2]:categories[0];
+   const priority=Math.max(...grades.map(x=>x.demand===1?4:x.demand===.5?2:0))+(g.flags.includes('급상승')?1:0);
+   return {r,kind,grades,best,priority};
+  }).sort((a,b)=>(b.best?.score||0)-(a.best?.score||0)||b.priority-a.priority||a.r.id.localeCompare(b.r.id,'ko')).slice(0,10);
+  const seats=[3,1,1],used=new Set(),top=[];
+  for(const x of rows){
+   const i=categories.indexOf(x.kind),key=rules.source(x.r.word,'').stem;
+   if(!x.best||!seats[i]||!key||used.has(key))continue;
+   used.add(key);seats[i]--;top.push(x);
+  }
+  return {rows,top};
+ }
+ function stats(posts,k,url){
+  if(!url||!rules.safeUrl(url))return null;
+  const rows=posts.filter(p=>p.url===url&&(k==='wp'?p.channel==='wp':p.channel.startsWith('naver:')));
+  if(rows.length!==1)return null;
+  const p=rows[0],income=k==='wp'&&Number.isFinite(p.revenue)?p.revenue:null;
+  return {views:p.views,income,rpm:p.views>0&&income!=null?income*1000/p.views:null};
+ }
+ return {grade,rank,categories,stats,opportunity,demand};
+}
+
+// 키워드 화면 내부에서 사용하는 편집·추천 도구
+function keywordStudio(ctx){
+ const {rules,market,btn,q,platforms,link,all,posts}=ctx,engine=keywordPlanner(rules,market);
+ const label=(key,title,value='',type='text')=>'<label>'+title+'<input type="'+type+'" data-field="'+key+'" value="'+esc(value||'')+'" maxlength="'+(type==='url'?500:250)+'" '+(type==='date'&&['date','checked','published'].includes(key)?'max="'+today+'"':'')+'></label>';
+ const menu=(key,title,value,choices,points=false)=>'<label>'+title+'<select data-field="'+key+'"><option value="">미확인</option>'+choices.map((s,i)=>{
+  const v=points?String(i/2):s;
+  return '<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(s)+'</option>';
+ }).join('')+'</select></label>';
+ function policy(p){
+  return '<details data-block="policy"><summary>정책 자료 · 발행 일정</summary><div class="kw-grid">'+
+   menu('kind','추천 분류 · 비우면 자동',p.kind,engine.categories)+menu('status','공식 자료',p.status,['폐지','공식 예고','현행 조건 확인'],true)+
+   label('title','정책명',p.title)+label('agency','담당 기관',p.agency)+label('url','공식 HTTPS 주소',p.url,'url')+
+   Object.entries({checked:'확인일',announce:'발표일',effective:'시행일',start:'신청 시작',end:'신청 마감',target:'작성 예정일',season:'검색 성수기 시작일 (직접 확인)'}).map(([k,t])=>label(k,t,p[k],'date')).join('')+'</div><p>공식 자료 배점에는 기관·정책명·출처·확인일이 모두 필요해요.</p></details>';
+ }
+ function review(r,k){
+  const v=r[k+'Review']||{},url=(k==='wp'?'https://www.google.com/search?q=':'https://search.naver.com/search.naver?query=')+encodeURIComponent(r.word);
+  return '<details data-block="'+k+'Review"><summary>'+platforms[k]+' · 경쟁 문서와 평가</summary><a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+(k==='wp'?'구글':'네이버')+' 검색 열기 ↗</a><p>한국 검색 결과를 직접 확인해 주세요. 광고를 제외한 3~10건의 제목·주소와 강도·최신성 판정이 필요해요. 오래된 글도 현행과 같다면 기준 차이는 아니요예요.</p>'+
+   label('date','검색 확인일',v.date,'date')+label('intent','독자가 해결하려는 질문',v.intent)+label('reason','평가 근거 · 빠진 정보와 차별화 방법, 유사 글 실적',v.reason)+
+   label('context','검색 기기 · 결과 영역과 광고 구성',v.context)+
+   Array.from({length:10},(_,i)=>{
+    const d=v.docs?.[i]||{};
+    return '<details data-doc><summary>결과 '+(i+1)+' · '+esc(d.title||'문서 입력')+'</summary>'+label('title','문서 제목',d.title)+label('url','근거 주소',d.url,'url')+
+     '<div class="kw-grid">'+menu('type','유형',d.type,['블로그','뉴스','카페','공식기관','대형 사이트','기타'])+
+     label('published','게시·수정일',d.published,'date')+menu('strong','질문에 충분히 답함',d.strong,['예','아니요'])+menu('old','현행 기준과 다름',d.old,['예','아니요'])+'</div></details>';
+   }).join('')+'<div class="kw-grid">'+[
+    ['gap','미해결 질문','없음','1개','2개 이상'],['solve','답변 가능성','불가','일부','전체'],['extra',k==='wp'?'자연검색 개선 여지':'수요 대비 문서 수','불리','혼재','유리'],['fit','기존 주제','무관','인접','핵심'],
+    ['timely','시의성','종료','현행 안정','상승·신규·마감 임박'],['audience','40~60대 관련성','무관','간접','직접'],
+    ['income','유사 글 RPM·지속 유입 근거','둘 다 부적합','한 가지 지지','둘 다 지지'],['expand','독립적인 하위 질문','없음','1개','2개 이상']
+   ].map(([id,t,...a])=>menu(id,t,v[id],a,true)).join('')+'</div>'+
+   label('exception','수요 기준 예외 사유 (신규 정책 등, 인정 시 만점)',v.exception)+menu('safe','중복 없음 · 독립 가치 · 광고 정책 확인',v.safe,['확인','보류'])+
+   '<p>기록이 부족하면 미확인으로 두세요. 확인일과 근거가 있어야 정성 평가를 계산해요.</p></details>';
+ }
+ function read(form,r,patch){
+  const collect=nodes=>Object.fromEntries([...nodes].map(e=>[e.dataset.field,e.value.trim()]).filter(([,v])=>v));
+  const validate=x=>{
+   if(x.url&&!rules.safeUrl(x.url))throw Error('출처는 로그인 정보, ? 및 #이 없는 HTTPS 주소로 입력하세요.');
+   if(Object.values(x).some(y=>typeof y==='string'&&/[<>]|sb_secret_|ghp_/i.test(y)))throw Error('평가 내용에 특수문자나 인증 정보가 있어요.');
+  };
+  for(const b of form.querySelectorAll('[data-block]')){
+   const key=b.dataset.block,x=collect([...b.querySelectorAll('[data-field]')].filter(e=>!e.closest('[data-doc]')));
+   validate(x);
+   if(x.start&&x.end&&x.start>x.end)throw Error('신청 마감일은 시작일 이후여야 해요.');
+   const docs=[...b.querySelectorAll('[data-doc]')].map(d=>collect(d.querySelectorAll('[data-field]'))).filter(d=>Object.keys(d).length);
+   if(docs.length){
+    docs.forEach(validate);
+    if(docs.some(d=>!d.title||!d.url)||new Set(docs.map(d=>new URL(d.url).href)).size!==docs.length)throw Error('문서마다 제목과 서로 다른 근거 주소를 입력하세요.');
+    x.docs=docs;
+   }
+   if(x.exception&&(!x.reason||!x.date))throw Error('예외 적용에는 확인일과 근거가 필요해요.');
+   if(JSON.stringify(x)!==JSON.stringify(r[key]||{})){patch[key]=x;patch.rule='3.1.42'}
+  }
+ }
+ function score(x){
+  return '<div class="ks-grade"><b>'+platforms[x.k]+' · '+(x.score==null?'미확인':(x.covered<100?'잠정 ':'')+Number(x.score.toFixed(2))+'점')+'</b> · 충족 '+x.covered+'% · '+esc(x.label)+
+   '<details><summary>근거와 누락 항목</summary>자연검색 기회 '+(x.o.score==null?'미확인':x.o.score+'점 · 경쟁 부담 '+x.o.level)+' · 문서 '+x.o.n+'건 (기관 '+x.o.official+' · 대형 '+x.o.major+')<br>'+x.parts.join(' · ')+(x.missing.length?'<br>미확인 '+x.missing.join(', '):'')+'</details></div>';
+ }
+ function related(r){
+  const root=r.group.topic==='미분류'?r.word.replace(/\s*(신청|조회|지급|수령)\s*(방법|기간|자격)?$/,'')||r.word:r.group.topic;
+  const phrases=root==='기초연금'?['수급자격','재산 기준','부부 감액','자동차 기준','신청 방법']:['신청 자격','신청 방법','지급 금액','계산 방법','조회 방법','변경 사항','지급 기간','이의신청'];
+  const suggested=[...new Set([...(r.market?.['네이버 검색광고']?.related||'').split(/[,|;]/).map(x=>x.trim()).filter(x=>x&&rules.valid(x)),...phrases.map(x=>root+' '+x)])];
+  const others=all().filter(z=>z.id!==r.id&&rules.norm(z.word).includes(rules.norm(root)));
+  const links=posts().filter(p=>p.title&&rules.norm(p.title).includes(rules.norm(root))&&p.url&&rules.safeUrl(p.url)&&p.url!==r.wp.url&&p.url!==r.naver.url).slice(0,8);
+  const candidates=suggested.filter(x=>rules.valid(x)&&rules.norm(x)!==r.id).map(word=>{
+   const item={word,id:rules.norm(word)},existing=all().find(z=>z.id===item.id);
+   const similar=rules.matches(item,posts().filter(p=>p.title).map(p=>rules.source(p.title,p.channel)));
+   return {word,status:existing?'보관 중':similar.length?'기존 글 검토':''};
+  }).slice(0,15);
+  return {root,candidates,links,others};
+ }
+ function expansion(r){
+  const {root,candidates,links,others}=related(r);
+  return '<details id="kw-expand"><summary>연관 키워드 · 내부 링크</summary><p>'+esc(root)+' · 검색 수요가 확인되지 않은 아이디어도 포함해요. 다른 질문만 골라 등록하세요.</p>'+
+   candidates.map(c=>'<label class="ks-choice"><input type="checkbox" data-expand value="'+esc(c.word)+'" '+(c.status==='보관 중'?'disabled':'')+'>'+esc(c.word)+' '+c.status+'</label>').join('')+btn('expand','선택한 후보를 분석 입력란에 추가','ghost')+
+   '<h4>묶음의 다른 글</h4>'+others.slice(0,15).map(z=>esc(z.word+' · 네이버 '+z.naver.state+' / 워프 '+z.wp.state)).join('<br>')+
+   '<h4>내부 링크 후보</h4>'+ (links.map(p=>link(p.url,esc(p.title))).join('<br>')||'일치하는 게시물 없음')+'</details>';
+ }
+ function context(r,k){
+  const {links}=related(r),v=r[k+'Review']||{},p=r.policy||{};
+  return ['검색 의도와 정보 공백',v.intent,v.reason,'공식 자료 (일정은 재확인)',p.title,p.agency,p.url,p.announce&&'발표 '+p.announce,p.effective&&'시행 '+p.effective,p.start&&'시작 '+p.start,p.end&&'마감 '+p.end,'내부 링크 후보',...links.filter(t=>k==='wp'?t.channel==='wp':t.channel.startsWith('naver:')).map(t=>t.url)].filter(Boolean).join(' · ');
+ }
+ function form(r){
+  const row=engine.rank([r],today,posts()).rows[0];
+  return '<div class="ks-panel"><h4>작성 기회 · v3.1.42</h4>'+row.grades.map(score).join('')+policy(r.policy||{})+review(r,'naver')+review(r,'wp')+expansion(r)+'<p>하단에서 변경 내용을 저장하면 평가와 작성 요청문이 갱신돼요.</p></div>';
+ }
+ function draw(input){
+  const {rows,top}=engine.rank(input,today,posts());
+  const tile=(x,i)=>'<article data-id="'+esc(x.r.id)+'" class="kw-item"><div class="kw-row"><b>'+(i?i+'위 · ':'')+esc(x.r.word)+'</b>'+btn('assess','평가 · 확장','ghost')+'</div>'+
+   '<div class="kw-volume">'+x.kind+(x.best?' · '+platforms[x.best.k]+' '+x.best.label:'')+' · '+esc(market.summary(x.r.market||{}))+'</div>'+
+   (x.r.policy?.end?'<p>신청 마감 '+esc(x.r.policy.end)+'</p>':'')+
+   (x.r.market?.['Google Ads']?'<p>구글 · '+esc(market.signals(x.r.market['Google Ads']).flags.join(' · '))+'</p>':'')+
+   (x.r.check?.hits?.length?'<small>유사 제목 '+x.r.check.hits.length+'건 · 의도 확인</small>':'')+
+   (x.r.policy?.url?link(x.r.policy.url,esc(x.r.policy.title||'공식 자료')):'')+x.grades.map(score).join('')+'</article>';
+  q('ranking').innerHTML='<div class="kw-row"><h3>오늘의 추천 TOP 5</h3><strong>'+top.length+' / 5</strong></div><p>후보 '+Math.min(input.length,30)+'개 → 정밀 검토 '+rows.length+'개 · 핵심 3 / 시의성 1 / 장기 1</p>'+
+   top.map((x,i)=>tile(x,i+1)).join('')+(top.length<5?'<p>빈자리는 남겨 둬요. 모든 근거가 확인된 70점 이상 후보만 중복·마감·작성 상태와 분류별 정원을 확인해 추천해요.</p>':'')+
+   '<details '+(!top.length?'open':'')+'><summary>정밀 검토 '+rows.length+'개 · 점수와 부족한 자료</summary>'+rows.filter(x=>!top.includes(x)).map(x=>tile(x,0)).join('')+'</details>';
+ }
+ function calendar(){
+  const events=[];
+  for(const r of all()){
+   const p=r.policy||{};
+   for(const [k,t] of Object.entries({target:'작성 예정',announce:'발표',effective:'시행',start:'신청 시작',end:'신청 마감',season:'성수기'})){
+    if(p[k])events.push({day:p[k],t,r});
+    if(['season','start'].includes(k)&&p[k]&&!p.target)events.push({day:addDays(p[k],-7),t:'사전 작성 제안',r});
+   }
+  }
+  const month=q('month').value;
+  const visible=events.filter(e=>month?e.day.startsWith(month):e.day>=today).sort((a,b)=>a.day.localeCompare(b.day));
+  q('agenda').innerHTML=visible.map(({r,t,day})=>'<article data-id="'+esc(r.id)+'" class="kw-item"><div class="kw-row"><b>'+esc(day+' · '+t)+'</b>'+btn('assess','일정 수정','ghost')+'</div>'+esc(r.word)+' · '+esc(r.policy.title||'정책명 미입력')+' · '+({'0':'폐지','0.5':'예정','1':'현행'}[r.policy.status]||'미확인')+' '+(t==='신청 마감'&&day>=today&&day<=addDays(today,7)?'<strong class="review">7일 내 마감</strong>':'')+' '+link(r.policy.url,'출처 ↗')+'</article>').join('')||'<p>예정된 일정이 없어요. 키워드의 상세 · 수정에서 정책 자료와 일정을 입력하세요.</p>';
+ }
+ return {form,read,context,draw,calendar,engine};
+}
+
+function keywordOutcomes(engine,btn){
+ const show=s=>s?'조회 '+num(s.views)+'회 · 수익 '+(s.income==null?'미확인':usd(s.income))+' · RPM '+(s.rpm==null?'미확인':usd(s.rpm)):'일치하는 성과 미확인';
+ function panel(arr,posts){
+  const topics=new Map(),seen=new Set(),tracked=[];
+  for(const r of arr)for(const k of ['wp','naver']){
+   const {url,dates}=r[k];if(!url)continue;
+   const s=engine.stats(posts,k,url);
+   if(!seen.has(url)&&s?.income!=null){
+    seen.add(url);
+    const name=r.group.topic==='미분류'?r.word:r.group.topic;
+    const t=topics.get(name)||{name,views:0,income:0};
+    t.views+=s.views;t.income+=s.income;topics.set(name,t);
+   }
+   tracked.push({r,k,s,date:dates?.[1]});
+  }
+  const valid=tracked.filter(x=>x.s?.rpm!=null&&x.k==='wp');
+  const mean=key=>valid.reduce((a,x)=>a+x.s[key],0)/valid.length;
+  const low=x=>valid.length>1&&x.s?.views>=mean('views')&&x.s?.rpm!=null&&x.s.rpm<mean('rpm');
+  return '<div class="ks-panel"><h3>수익이 높은 주제 · 최근 30일</h3><p>'+(TRIAL?'체험용 예시 · ':'')+'연결한 글의 전체 성과예요. 같은 URL은 주제 합계에 한 번만 포함해요.</p>'+
+   ([...topics.values()].sort((a,b)=>b.income-a.income).slice(0,5).map((x,i)=>'<p><b>'+(i+1)+' · '+esc(x.name)+'</b> '+show({...x,rpm:x.views?1000*x.income/x.views:null})+'</p>').join('')||'<p>수익이 확인된 워드프레스 글이 없어요.</p>')+
+   '<details><summary>발행 후 7 · 30 · 90일 비교 ('+tracked.length+')</summary><p>발행일을 포함한 누적 기간이에요. 조회가 평균 이상이고 RPM이 평균 미만이면 점검을 제안해요.</p>'+
+   (tracked.map(x=>'<article class="kw-item" data-id="'+esc(x.r.id)+'"><b>'+esc(x.r.word)+' · '+(x.k==='wp'?'워드프레스':'네이버')+'</b><p>최근 30일 '+show(x.s)+'</p>'+
+    (low(x)?'<p class="review">조회 대비 RPM 낮음 · 검색 의도와 본문 구성 점검</p>':'')+
+    (x.r.policy?.end<today||x.r.policy?.status==='0'?'<p>정책 종료 · 내용 업데이트 검토</p>':'')+
+    (x.date?btn('period-'+x.k,'발행 후 비교','ghost'):'발행일 필요')+'<div role="status"></div></article>').join('')||'상세 · 수정에서 URL과 발행일을 연결하세요.')+'</details></div>';
+ }
+ async function compare(r,k,el){
+  const day=r[k].dates[1],box=el.nextElementSibling;
+  el.disabled=true;box.textContent='성과 확인 중…';
+  const lines=[];
+  try{
+   for(const n of [7,30,90]){
+    const end=addDays(day,n-1),key=day+'~'+end;
+    let message='집계 기간 미완료';
+    if(end<=yest){
+     if(failedReports.delete(key))delete SUMC[key];
+     const rows=await getSummary(day,end);
+     message=failedReports.has(key)?'조회 실패 · 다시 눌러 주세요':show(engine.stats(rows,k,r[k].url));
+    }
+    lines.push('<p>'+n+'일 · '+message+'</p>');
+   }
+   box.innerHTML=lines.join('');
+  }catch{box.textContent='조회 실패 · 다시 눌러 주세요.'}finally{el.disabled=false}
+ }
+ return {panel,compare};
+}
+
 // 페이지에 로그인한 계정과 동일한 사용자만 조회한다.
 function keywordWorkspace(uid){
  const rules=keywordRules(),{stages,types,norm,prepare,fold}=rules;
@@ -1737,7 +1976,10 @@ function keywordWorkspace(uid){
  <div role="status" id="kw-collect-note"></div></div>
  <div id="kw-manage" class="kw-row"><label><input type="checkbox" id="kw-all" aria-label="최근 분석 전체 선택">전체 선택 <span id="kw-picked-count"></span></label><div id="kw-delete"></div></div>
  <div id="kw-undo"></div><div id="kw-recent"></div></div></section>
- <section id="kw-pane1" hidden><div class="card"><h3>작성 후보</h3>
+ <section id="kw-pane1" hidden><div class="card"><label>추천 대상<select id="kw-scope"><option>최근 분석</option><option>직접 선택</option><option>보관함 최근 30개</option></select></label>
+ <div class="ks-panel" id="kw-ranking"></div>
+ <button class="kw-btn ghost" data-act="snapshot" type="button">추천 결과 기록</button><p role="status" id="kw-snapshot"></p>
+ <h3>구글 검색 추세</h3>
  <p id="kw-funnel" class="kw-muted"></p>
  <div id="kw-signals"></div>
  <details><summary>분류 기준과 주의사항</summary>
@@ -1745,9 +1987,9 @@ function keywordWorkspace(uid){
  <p>시즌형은 연속 24개월 중 두 해의 최고 월이 같고 각 평균의 2배 이상일 때, 장기 유입형은 연속 12개월 모두 양수이며 최대가 최소의 2배 이내일 때예요.</p>
  <p>페이지 상단 입찰가 하한 1천 원 이상을 높은 입찰가로 분류해요. 상한이 하한의 10배를 넘으면 재확인해요. 광고 경쟁은 자연검색 난이도와 다르고 입찰가로 애드센스 수익을 예측할 수 없어요.</p></details>
  <div id="kw-matches"></div>
- <p class="kw-muted">핵심 주제 3개 · 시의성 1개 · 장기 유입 1개가 목표예요. 자동 추천은 평가 기준 검증 후 제공해요.</p>
+ <p class="kw-muted">검색 추세 분류는 전체 보관함 기준이에요. 잠정 점수는 확인된 항목에서 얻은 점수의 백분율이고 추천 순위에서는 제외해요.</p>
  <div class="kw-row"><h4>직접 선택한 키워드</h4>${btn('archive','보관함에서 선택','ghost')}</div><div id="kw-picks"></div></div></section>
- <section id="kw-pane2" hidden><div class="card">
+ <section id="kw-pane2" hidden><details class="card"><summary>정책 발행 달력 · 신청과 마감</summary><label>월 선택 · 비우면 오늘 이후 전체<input id="kw-month" type="month"></label><div id="kw-agenda"></div></details><div class="card">
  <div class="kw-row"><h3 id="kw-total">보관함</h3>${btn('again','선택 재분석','primary')}</div>
  <div class="kw-filter">
  <input type="search" id="kw-search" placeholder="키워드나 대표 주제 검색" aria-label="보관함 검색">
@@ -1768,6 +2010,11 @@ function keywordWorkspace(uid){
  <p class="kw-muted">어제까지 30일 · Search Console 검색어와 띄어쓰기를 제외하고 일치하는 기록이에요. 전체 시장 검색량과 다릅니다.</p>
  <div id="kw-results"></div></div></section>
  <dialog id="kw-detail" aria-labelledby="kw-dtitle"><form id="kw-form"></form></dialog>`;
+ const studio=keywordStudio({rules,market,q,btn,platforms,link,all:()=>[...records.values()],posts:()=>POSTS});
+ const outcomes=keywordOutcomes(studio.engine,btn);
+ const candidates=()=>[batch.map(id=>records.get(id)).filter(Boolean),selected(),[...records.values()].sort((a,b)=>b.at-a.at)][q('scope').selectedIndex].slice(0,30);
+ q('scope').onchange=()=>studio.draw(candidates());
+ q('month').oninput=studio.calendar;
  function say(msg,error=false){q('feedback').textContent=msg;q('feedback').classList.toggle('warn',error)}
  function syncLabel(t){q('sync').textContent=t;q('sync').disabled=syncing||busy}
  function events(){
@@ -1898,6 +2145,7 @@ function keywordWorkspace(uid){
    k==='wp'?'답변 요약, 조건 비교표, 단계별 H2 소제목, 자주 묻는 질문과 검증된 내부 링크 후보를 구성해 줘.':'독자의 상황으로 시작해 쉬운 말과 짧은 문단, 실생활 예시와 모바일 체크리스트로 설명해 줘.',
    '다른 플랫폼 원고와 구성을 다르게 해 줘. 유사 제목 검토 대상 '+(hits.map(h=>h.title).join(' / ')||'미확인'),
    '공식 기관 자료와 출처 URL, 발표일·시행일·신청 기간을 확인해 줘. 확인하지 못한 조건, 링크와 경쟁 글의 정보 공백은 검증 필요로 남겨 줘.',
+   studio.context(r,k),
    '기획 참고 전용 · '+market.summary(r.market||{})+' / Google Ads '+(g.period||'미확인')+' / 3개월 '+(g.change3||'미확인')+' / 전년 대비 '+(g.yoy||'미확인')+'. 검색 지표는 본문에 넣지 마.'].join('\n');
  }
  function renderCard(r,recent=false){
@@ -1993,7 +2241,7 @@ function keywordWorkspace(uid){
   q('bin').querySelector('summary').textContent='휴지통 '+trash.size+'개 · 복원하기';
   q('bin-items').innerHTML=trash.size?btn('library-restore-all','모두 복원','ghost')+
    [...trash.values()].reverse().map(r=>'<div class="kw-row" data-trash="'+esc(r.id)+'"><span>'+esc(r.word)+'</span>'+btn('library-restore','복원','ghost')+'</div>').join(''):'';
-  drawSignals();
+  studio.draw(candidates());studio.calendar();drawSignals();
   q('picks').innerHTML=cards(selected(),'보관함에서 작성할 키워드를 선택해 주세요.');
   if(tab===3)performanceTab();
  }
@@ -2001,7 +2249,7 @@ function keywordWorkspace(uid){
   const f=q('form');
   f.dataset.id=r.id;
   f.innerHTML=`<div class="kw-row"><h3 id="kw-dtitle">${esc(r.word)}</h3>${btn('close','닫기','ghost')}</div>
-   <div class="kw-muted">원문 · ${esc(r.raw)}<br>자연검색 경쟁도 · 점수 미확인</div>
+   <div class="kw-muted">원문 · ${esc(r.raw)}<br>평가 및 일정은 아래 작성 기회에서 관리하세요.</div>
    <div class="kw-volume">${esc(market.summary(r.market||{}))}</div>
    ${marketView(r.market||{},esc)}
    <details><summary>검색량 · 관심도 추가</summary>
@@ -2014,7 +2262,7 @@ function keywordWorkspace(uid){
    <datalist id="kw-topics">${rules.topics.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist>
    <label>세부 주제<select name="type">${opts(types,r.group.type)}</select></label></div>
    <label>세부 키워드<input name="detail" maxlength="140" value="${esc(r.group.detail)}"></label>
-   <details id="kw-writer"><summary>작성 도우미</summary>
+   ${studio.form(r)}<details id="kw-writer"><summary>작성 도우미</summary>
    <label>작성할 곳<select id="kw-destination"><option value="naver">네이버</option><option value="wp">워드프레스</option></select></label>
    <label>Claude 원고 요청문<textarea id="kw-prompt" rows="7"></textarea></label>${btn('prompt','요청문 복사','primary')}</details><h4>중복 검토</h4>
    <div class="kw-muted">${(r.check?.hits||[]).map(h=>esc(h.platform+' · '+h.label+' · '+h.title)).join('<br>')||'수집된 글·아이디어·보관함에서 비슷한 제목을 찾지 못했어요.'}<br>다른 플랫폼의 같은 키워드는 사용할 수 있어요. 의미상 중복은 직접 확인하세요.</div>
@@ -2024,6 +2272,7 @@ function keywordWorkspace(uid){
     <div class="kw-grid">${dates.map((d,i)=>'<label>'+d+'<input type="date" name="'+k+i+'" value="'+esc(r[k].dates?.[i])+'"></label>').join('')}</div>
     ${link(r[k].url,'게시물 열기')}</fieldset>`).join('')}
    <p class="kw-muted">상태만 기록하며 게시물이 발행되지는 않아요. 발행 완료는 실제 주소와 발행일을 확인한 뒤 선택하세요.</p>
+   <details><summary>추천 기록</summary>${r.history.filter(e=>e.patch.selection).reverse().map(e=>'<p>'+esc(fmt(e.at)+' · '+e.patch.selection.summary)+'</p>').join('')||'저장한 추천 없음'}</details>
    <details><summary>이전 검색 자료</summary>${r.history.filter(e=>e.patch.market).reverse().map(e=>'<p>'+esc(fmt(e.at)+' 등록 · '+e.kind)+'</p>'+marketView(e.patch.market,esc)).join('')||'기록 없음'}</details>
    <details><summary>이력 ${r.history.length}건</summary>${r.history.slice().reverse().map(e=>'<p>'+esc(fmt(e.at)+' · '+e.kind+' · '+(e.patch.check?'유사 제목 '+e.patch.check.hits.length+'건':[e.patch.naver?.state,e.patch.wp?.state].filter(Boolean).join(' / ')))+'</p>').join('')}</details>
    <div role="alert" id="kw-err"></div><button class="kw-btn primary" type="submit">변경 내용 저장</button>`;
@@ -2043,7 +2292,7 @@ function keywordWorkspace(uid){
    const group={topic:d.get('topic').trim()||'미분류',type:d.get('type'),detail:d.get('detail').trim()};
    if(!rules.valid(group.topic)||(group.detail&&!rules.valid(group.detail)))throw Error('주제와 세부 키워드에는 일반 텍스트만 입력하세요.');
    const patch={word:r.word,id:r.id,raw:r.raw};
-   const entry=Object.fromEntries(d);
+   studio.read(f,r,patch);const entry=Object.fromEntries(d);
    if(market.fields.slice(2).some(k=>entry[k]?.trim()))patch.market=[market.parse(entry)];
    if(JSON.stringify(group)!==JSON.stringify(r.group))patch.group=group;
    for(const k of Object.keys(platforms)){
@@ -2065,7 +2314,7 @@ function keywordWorkspace(uid){
   box.textContent='검색어 확인 중…';
   const from=addDays(yest,-29);
   try{
-   const [data,posts]=await Promise.all([getTerms(from,yest),arr.some(r=>r.wp?.url)?getSummary(from,yest).catch(()=>[]):[]]);
+   const [data,posts]=await Promise.all([getTerms(from,yest).catch(()=>null),arr.some(r=>r.wp?.url||r.naver?.url)?getSummary(from,yest).catch(()=>[]):[]]);
    function earnings(r){
     if(!r.wp?.url)return '';
     const exact=posts.filter(p=>p.channel==='wp'&&p.url===r.wp.url);
@@ -2073,13 +2322,13 @@ function keywordWorkspace(uid){
     return '<p>워드프레스 게시물 전체 · '+(TRIAL?'예시 · ':'')+(p?'조회 '+num(p.views)+'회 · 수익 '+(Number.isFinite(p.revenue)?usd(p.revenue):'미확인')+' · 페이지 RPM '+(p.views>0&&Number.isFinite(p.revenue)?usd(1000*p.revenue/p.views):'미확인'):'일치한 URL의 성과 미확인')+'</p>';
    }
    if(n!==perfSeq)return;
-   if(failedReports.has('t'+from+'~'+yest))throw Error();
+   if(!data||failedReports.has('t'+from+'~'+yest)){box.innerHTML=outcomes.panel(arr,posts)+empty('검색어 조회 실패 · 글 성과 연결을 확인하세요.');return}
    const matches=new Map();
    for(const t of data){
     const k=norm(t.query),o=matches.get(k)||{imp:0,clicks:0,pos:0,weight:0};
     o.imp+=t.impressions;o.clicks+=t.clicks;if(t.position!=null){o.pos+=t.position*t.impressions;o.weight+=t.impressions}matches.set(k,o);
    }
-   box.innerHTML='<p class="kw-muted">'+(selected().length?'선택한 키워드':'전체 보관함')+' · 최근 검색어 최대 500개에서 대조</p>'+arr.map(r=>{
+   box.innerHTML=outcomes.panel(arr,posts)+'<p class="kw-muted">'+(selected().length?'선택한 키워드':'전체 보관함')+' · 최근 검색어 최대 500개에서 대조</p>'+arr.map(r=>{
     const t=matches.get(r.id);
     return '<div class="kw-item"><b>'+esc(r.word)+'</b><p>'+(t?'노출 '+num(t.imp)+'회 · 클릭 '+num(t.clicks)+'회 · CTR '+(t.imp?(100*t.clicks/t.imp).toFixed(1)+'%':'–')+' · 평균 순위 '+(t.weight?(t.pos/t.weight).toFixed(1):'–'):'일치하는 검색 기록 미확인')+'</p>'+earnings(r)+'</div>';
    }).join('');
@@ -2206,6 +2455,25 @@ function keywordWorkspace(uid){
    signalFilter=market.tags[+el.dataset.signal-1]||'';showCount=10;drawSignals();return;
   }
   switch(el.dataset.act){
+   case 'period-naver':case 'period-wp':await outcomes.compare(r,el.dataset.act.slice(7),el);break;
+   case 'assess':edit(r);q('form').querySelector('.ks-panel').scrollIntoView({block:'start'});break;
+   case 'snapshot':{
+    const status=q('snapshot');
+    if(!ready||syncing||busy){status.textContent='저장 후 다시 시도하세요.';break}
+    const {top}=studio.engine.rank(candidates(),today,POSTS);
+    if(!top.length){status.textContent='확정된 추천이 없어요.';break}
+    try{
+     commit(top.map(({r,best,kind,grades},i)=>({word:r.word,id:r.id,raw:r.raw,selection:{version:'3.1.42',summary:(i+1)+'위 · '+kind+' · '+platforms[best.k]+' '+best.score+'점',grades}})),'추천 기록');
+     status.textContent='추천 '+top.length+'건을 각 키워드 상세에 기록했어요.';refresh();sync();
+    }catch(err){status.textContent=err.message}break;
+   }
+   case 'expand':{
+    const words=[...q('expand').querySelectorAll('input:checked')].map(e=>e.value);
+    if(!words.length||busy){el.textContent='추가할 후보를 선택하세요';break}
+    const value=[q('text').value,...words].filter(Boolean).join('\n');
+    if(!save('draft',value)){el.textContent='저장 공간을 확인하세요';break}
+    q('text').value=value;inspect();el.textContent='분석 입력란에 추가했어요';el.disabled=true;break;
+   }
    case 'more-signals':showCount+=10;drawSignals();break;
    case 'draft':edit(r);q('writer').open=true;q('writer').scrollIntoView({block:'start'});break;
    case 'prompt':try{await navigator.clipboard.writeText(q('prompt').value);el.textContent='복사 완료'}catch{q('prompt').select();el.textContent='선택된 내용을 복사하세요'}break;
