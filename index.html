@@ -26,7 +26,24 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-</head>
+<style>
+#tab-home .goal-blog{min-width:0;display:grid;gap:3px}
+#tab-home .goal-blog span{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+#tab-home .goal-blog small{font-size:12px;font-weight:600;color:var(--mut)}
+#tab-home .goal-accumulation{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 14px;background:var(--field);border:1px solid var(--line);border-radius:12px;margin-top:16px}
+#tab-home .goal-accumulation>div{min-width:0;display:grid;gap:4px}
+#tab-home .goal-accumulation>div+div{border-left:1px solid var(--line);padding-left:12px}
+#tab-home .goal-accumulation span{font-size:12px;color:var(--mut)}
+#tab-home .goal-accumulation b{font-size:21px;color:var(--acc-ink)}
+#tab-home #blogMore{margin-top:10px;width:100%;min-height:44px;background:var(--field);color:var(--acc-ink);font-size:13px;font-weight:700;border-radius:10px}
+#tab-home .task[hidden]{display:none!important}
+.blog-manage-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.blog-identity{min-width:0}.blog-identity b{font-size:15px;overflow-wrap:anywhere}.blog-identity p{font-size:12px;color:var(--mute);overflow-wrap:anywhere;margin:4px 0}.blog-identity i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.blog-manage-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}.blog-manage-actions button{min-height:44px}
+#blogForm{padding:14px;background:var(--field);border-radius:12px;margin-top:14px}#blogForm[hidden]{display:none}
+.blog-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.blog-fields label{display:grid;gap:5px;font-size:13px;font-weight:700;min-width:0}.blog-fields input,.blog-fields select{width:100%;min-width:0}.blog-fields .blog-span{grid-column:1/-1}.blog-fields .blog-check{display:flex;align-items:center}.blog-check input{width:auto}
+@media(max-width:410px){.blog-manage-row{align-items:flex-start}.blog-manage-actions button{padding:7px 9px}.blog-fields{grid-template-columns:1fr}.blog-fields .blog-span{grid-column:auto}}
+</style></head>
 <body>
 
 <style>
@@ -426,7 +443,7 @@ header h1{letter-spacing:-.8px;font-size:21px}
 <svg class="chart" id="studioChart" aria-label="일별 광고 수익"></svg></section>
 <section class="box panel mix"><div class="row"><h2>이번 달 수익 비중</h2><span class="note">광고 수익</span></div>
 <div id="mixData" style="display:contents"></div></section></div><section class="box studioGoal"><div class="studioGoalText" id="targetData"></div><svg class="hill" viewBox="0 0 340 170"><circle cx="254" cy="64" r="34" fill="var(--sun)"/><path d="M30 170 Q95 72 144 120 T254 109 T355 86V170" fill="var(--mount)" opacity=".6"/><path d="M62 170L172 69Q185 55 198 70L298 170" fill="var(--a)"/><path d="M184 64V16" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/><path d="M186 16l44 11-44 13" fill="var(--four)"/><path d="M0 170Q45 121 98 131T196 140T340 101V170" fill="var(--mount)"/><path d="M145 171Q298 88 340 135V171" fill="var(--dark)"/><path d="M98 169Q210 130 169 110T185 65" fill="none" stroke="white" stroke-width="4" stroke-dasharray="5 8" stroke-linecap="round"/><g fill="white"><path d="M45 85q0-9 12-10q9-26 28-6q20-1 22 16Z"/><path d="M269 44Q270 37 278 37Q288 17 301 35Q314 35 315 44Z"/></g></svg></section>
-<section class="box panel recs">
+<section class="box panel recs" hidden style="display:none">
  <div class="row"><h2><i data-plus="bulb"></i>오늘의 글쓰기 추천</h2><span class="pill" id="ideaSource">분석 중</span></div>
  <div class="suggest"><div aria-live="polite"><strong id="nextTitle"></strong><p id="nextWhy"></p></div><button type="button" id="moreTopics" disabled>다른 주제 보기 ↻</button></div>
 </section>
@@ -515,7 +532,27 @@ header h1{letter-spacing:-.8px;font-size:21px}
 .chart.sm{height:200px}
 .subh{font-size:15px;margin:4px 0 6px;font-weight:700}
 </style>
-  <div class="list" id="acctCards" style="margin-bottom:16px"></div>
+  <section class="card" id="blogManager">
+ <div class="toprow"><div><h2>블로그 관리</h2><p class="sub">등록 · 이름 수정 · 발행 목표 · 연결 상태</p></div><button type="button" id="blogAdd" class="btn pri">+ 블로그 추가</button></div>
+ <div id="blogManagerList"></div>
+ <p class="sub" id="blogManagerStatus" role="status" aria-live="polite"></p>
+ <form id="blogForm" hidden>
+ <h3 id="blogFormTitle">블로그 정보 수정</h3>
+ <div class="blog-fields">
+ <label>블로그 이름<input id="blogName" required maxlength="60"></label>
+ <label>플랫폼<select id="blogPlatform"><option value="naver">네이버</option><option value="wp">워드프레스</option></select></label>
+ <label class="blog-span">블로그 주소<input id="blogUrl" type="url" required placeholder="https://"></label>
+ <label>하루 발행 목표<input id="blogGoal" type="number" min="0" max="99" required></label>
+ <label>구분 색상<select id="blogColor"><option value="#2468ed">파랑</option><option value="#07996b">초록</option><option value="#8650d5">보라</option><option value="#ce5041">빨강</option><option value="#b77702">주황</option><option value="#0d8794">청록</option></select></label>
+ <label>확인한 전체 발행 수 (선택)<input id="blogManualTotal" type="number" min="0" placeholder="미확인"></label>
+ <label>확인 날짜<input id="blogManualDate" type="date"></label>
+ <label class="blog-span blog-check"><input id="blogActive" type="checkbox"> 운영 중</label>
+ </div>
+ <p class="sub">주소는 등록 후 기존 기록과 함께 유지합니다. 전체 글 수는 자동 조회 결과 또는 직접 확인한 날짜 기준으로 표시합니다.</p>
+ <p class="sub" id="blogFormStatus" role="alert"></p>
+ <div class="blog-manage-actions"><button type="button" class="btn" id="blogCancel">취소</button><button class="btn pri" id="blogSave" type="submit">저장</button></div>
+ </form>
+</section><div class="list" id="acctCards" style="margin-bottom:16px"></div>
   <div class="card">
     <div class="toprow" style="margin-bottom:6px"><h2 style="font-size:19px">무효 트래픽 지표</h2><div class="seg" id="accSeg"></div></div>
     <p class="sub" id="itSub"></p>
@@ -711,8 +748,13 @@ function channels(){
   const c=H.channels?.value||H.channels;
   const list=Array.isArray(c)?c:[];
   const naver=Object.keys(M).filter(k=>k.startsWith('naver:'));
-  const out=list.length?list:naver.map(s=>({source:s,name:s.slice(6)}));
+  const out=list.length?list.map(c=>({...c})):naver.map(s=>({source:s,name:s.slice(6)}));
   if(M.ga4&&!out.some(x=>x.source==='ga4'))out.push({source:'ga4',name:'워드프레스'});
+  for(const b of blogRecords()){
+   const id=b.id==='wp'?'ga4':b.id,existing=out.find(c=>c.source===id);
+   if(existing)existing.name=b.name;
+   else if(M[id])out.push({source:id,name:b.name});
+  }
   return out;
 }
 
@@ -1022,7 +1064,7 @@ async function saveSetting(k,v){
 
 /* ---------- 글 성과 탭 ---------- */
 let PF='all',PSORT='revenue';
-const chName=c=>c==='wp'?(CH.find(x=>x.source==='ga4')?.name||'워드프레스'):(CH.find(x=>x.source===c)?.name||c.replace('naver:',''));
+const chName=c=>blogRecord(c)?.name||(c==='wp'?(CH.find(x=>x.source==='ga4')?.name||'워드프레스'):(CH.find(x=>x.source===c)?.name||c.replace('naver:','')));
 const pct2=(a,b)=>b?(a/b*100).toFixed(1)+'%':'–';
 function postLink(r){const u=r.url||(r.channel.startsWith('naver:')&&/^\d+$/.test(r.post_key)?`https://blog.naver.com/${r.channel.slice(6)}/${r.post_key}`:'');return u&&/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title||r.post_key)}</a>`:esc(r.title||r.post_key)}
 let postRequest=0;
@@ -1035,7 +1077,7 @@ async function renderPosts(){
   if(!TRIAL&&!('search_console' in F))notes.push('<b>구글 검색어·노출이 아직 없어요.</b> 서치 콘솔을 등록하고 .env 에 SEARCH_CONSOLE_SITE 를 넣어 주세요 (안내서 4-5단계).');
   if(!TRIAL&&!F.naver_stats)notes.push('네이버 글별 조회수(실험)는 .env 의 NAVER_STATS_ENABLED=1 로 켜요. 켜기 전에는 네이버 글이 순위에 안 나와요.');
   $('postsNotes').innerHTML=notes.map(n=>`<div class="note">${n}</div>`).join('');
-  const chs=['all','wp',...CH.filter(c=>c.source.startsWith('naver:')).map(c=>c.source)];
+  const chs=['all',...new Set(['wp',...postChans()])];
   $('pFilter').innerHTML=chs.map(c=>`<button data-f="${esc(c)}" aria-pressed="${PF===c}">${c==='all'?'전체':esc(chName(c))}</button>`).join('');
   $('pSort').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===PSORT));
   $('postTable').innerHTML='<tbody><tr><td class="mute">불러오는 중…</td></tr></tbody>';
@@ -1078,8 +1120,8 @@ $('pSort').addEventListener('click',e=>{const b=e.target.closest('button[data-s]
 
 /* ---------- 발행 달력 탭 ---------- */
 let CM=0,CSEL='';
-const postChans=()=>{const n=CH.filter(c=>c.source.startsWith('naver:')).map(c=>c.source);const has=new Set(POSTS.map(p=>p.channel));return [...(has.has('wp')||CH.some(c=>c.source==='ga4')?['wp']:[]),...n,...[...has].filter(c=>c!=='wp'&&!n.includes(c))]};
-function postGoals(){if(SET.postGoals)return SET.postGoals;const g={},cs=postChans();cs.forEach((c,i)=>g[c]=c==='wp'?3:(cs.filter(x=>x!=='wp').indexOf(c)===0?3:2));return g}
+const postChans=()=>blogRecords().map(b=>b.id);
+function postGoals(){return Object.fromEntries(blogRecords().map(b=>[b.id,b.active===false?0:Number(b.goal)||0]))}
 function byDay(){const m={};for(const p of POSTS){if(!p.published_at)continue;const d=ymd(new Date(p.published_at));(m[d]??=[]).push(p)}return m}
 function dayStatus(list,g){const cs=Object.keys(g).filter(c=>g[c]>0);if(!cs.length)return 'none';const met=cs.filter(c=>(list||[]).filter(p=>p.channel===c).length>=g[c]).length;return met===cs.length?'good':(list&&list.length)?'warn':'none'}
 function renderCal(){
@@ -1127,7 +1169,7 @@ $('cal').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)ret
 $('goalPostEdit').addEventListener('click',()=>{
   const g=postGoals(),f=$('goalPostForm');if(f.innerHTML){f.innerHTML='';return}
   f.innerHTML=`<form class="goalForm">${postChans().map(c=>`<label>${esc(chName(c))}<input type="number" min="0" max="20" data-c="${esc(c)}" value="${g[c]??0}"></label>`).join('')}<button class="btn pri">저장</button></form>`;
-  f.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const ng={};f.querySelectorAll('input').forEach(i=>ng[i.dataset.c]=Math.max(0,+i.value||0));if(!await saveSetting('postGoals',ng))return;SET.postGoals=ng;f.innerHTML='';renderCal()});
+  f.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const ng={};f.querySelectorAll('input').forEach(i=>ng[i.dataset.c]=Math.max(0,+i.value||0));if(!await writeBlogs(blogRecords().map(b=>({...b,goal:b.active===false?b.goal:ng[b.id]??b.goal}))))return;f.innerHTML='';renderCal()});
 });
 
 /* ---------- 오늘의 수익 보고서 (무료 · 규칙으로 쓰는 보고서) ---------- */
@@ -1255,6 +1297,7 @@ function naverStatus(c){
   return {lv,miss,posts,drop,h,yv,av};
 }
 function renderHealth(){
+ renderBlogManager();
   const al=H.adsense_alerts?.items||[],pol=H.adsense_policy?.items||[];
   const sevBad=al.some(a=>a.severity==='SEVERE')||pol.length>0,sevWarn=al.some(a=>a.severity==='WARNING');
   const adsLv=!H.adsense_alerts&&!H.adsense_policy?'none':sevBad?'bad':sevWarn?'warn':'good';
@@ -1400,27 +1443,30 @@ const skipLines=new Set();
 let activeIndex=6;
 const sourceId=ch=>ch==='wp'?'ga4':ch;
 const channelLabel=ch=>chName(ch).replace(/\s*블로그$/,'').trim()||chName(ch);
-const homeColor=ch=>['#2468ed','#07996b','#8650d5','#ce5041','#b77702'][Math.max(0,CH.findIndex(c=>c.source===sourceId(ch)))%5];
+const homeColor=ch=>blogColor(ch)||['#2468ed','#07996b','#8650d5','#ce5041','#b77702'][Math.max(0,CH.findIndex(c=>c.source===sourceId(ch)))%5];
 const shortDay=d=>Number(d.slice(5,7))+'.'+d.slice(8);
 const issues=()=>H.collector?.errors||[];
 function channelState(ch){
- const match=issues().filter(e=>(e.step||'').includes(chName(ch)));
+ const original=(Array.isArray(H.channels)?H.channels:[]).find(c=>c.source===sourceId(ch))?.name;
+ const match=issues().filter(e=>(e.step||'').includes(chName(ch))||(original&&(e.step||'').includes(original)));
  return match.some(e=>/일시 중지|보호조치/.test(e.message))?'수집 중지':match.some(e=>/로그인|접근 불가/.test(e.message))?'로그인 확인':match.length?'통계 확인':'';
 }
 function renderTodayGoals(){
- const goals=postGoals(),list=byDay()[today]||[],chs=postChans().filter(c=>goals[c]>0).sort((a,b)=>Number(a==='wp')-Number(b==='wp'));
- let total=0,done=0;
- const html=chs.map(c=>{
-   const n=list.filter(p=>p.channel===c).length,g=Number(goals[c]);
-   total+=g;done+=Math.min(g,n);
-   const color=homeColor(c);
-   const bar=g<=12?Array.from({length:g},(_,i)=>'<i style="background:'+(i<n?color:'var(--line)')+'"></i>').join(''):'<span style="width:'+Math.min(100,n/g*100)+'%;background:'+color+'"></span>';
-   return '<div class="task"><span>'+esc(channelLabel(c))+'</span><div class="segments" style="'+(g<=12?'background:none':'')+'">'+bar+'</div><b>'+n+'/'+g+'</b></div>';
+ const records=blogRecords(),active=records.filter(b=>b.active!==false),list=byDay()[today]||[];
+ let total=0,done=0,partial=false;
+ const rows=active.map((b,i)=>{
+   const g=Number(b.goal)||0,n=list.filter(p=>p.channel===b.id).length;
+   const pending=!H['blog_link:'+b.id]?.ok&&!((Array.isArray(H.channels)?H.channels:[]).some(x=>x.source===sourceId(b.id)))&&!TRIAL;
+   const unknown=!postsOK||pending, count=blogCount(b);partial||=unknown;
+   total+=g;if(!unknown)done+=Math.min(g,n);
+   const color=homeColor(b.id),bar=g&&g<=12?Array.from({length:g},(_,j)=>'<i style="background:'+(!unknown&&j<n?color:'var(--line)')+'"></i>').join(''):g?'<span style="width:'+(unknown?0:Math.min(100,n/g*100))+'%;background:'+color+'"></span>':'';
+   return '<div class="task" '+(i>=3&&!blogExpanded?'hidden':'')+'><div class="goal-blog"><span>'+esc(b.name)+'</span><small>'+(count.n==null?'누적 미확인':'누적 '+num(count.n)+'편')+'</small></div><div class="segments" style="'+(g>0&&g<=12?'background:none':'')+'">'+bar+'</div><b>'+(unknown?'–':n)+'/'+g+'</b></div>';
  }).join('');
- const pct=total?Math.round(done/total*100):0;
- const missing=!postsOK||issues().some(e=>/발행 기록/.test(e.step));
- $('progressToday').innerHTML=missing?'<div class="emptyRank">발행 기록을 확인할 수 없어요.</div>':!total?'<div class="emptyRank">발행 달력에서 목표를 설정해 주세요.</div>':
- '<div class="summary"><div class="circle" style="background:conic-gradient(var(--a) '+pct+'%,var(--light) 0)"><b>'+pct+'%</b></div><div><strong>'+done+' / '+total+'편</strong><p>'+(done===total?'모든 채널의 목표를 달성했어요!':'목표까지 '+(total-done)+'편 남았어요.')+'</p></div></div>'+html+'<div class="note" style="margin-top:14px">마지막 수집까지 확인된 발행 글 기준</div>';
+ const pct=total?Math.round(done/total*100):0,known=records.map(blogCount).filter(x=>x.n!=null);
+ const month=today.slice(0,7),monthly=new Set(POSTS.filter(p=>p.published_at&&ymd(new Date(p.published_at)).startsWith(month)&&records.some(b=>b.id===p.channel)).map(p=>p.channel+'|'+p.post_key)).size;
+ const aggregate='<div class="goal-accumulation"><div><span>전체 누적 발행'+(known.length<records.length?' · 일부':'')+'</span><b>'+(known.length?num(known.reduce((s,x)=>s+x.n,0))+'편':'미확인')+'</b></div><div><span>이번 달 확인된 발행</span><b>'+(postsOK?'+'+num(monthly)+'편':'미확인')+'</b></div></div>';
+ $('progressToday').innerHTML='<div class="summary"><div class="circle" style="background:conic-gradient(var(--a) '+pct+'%,var(--light) 0)"><b>'+pct+'%</b></div><div><strong>'+done+' / '+total+'편</strong><p>'+(partial?'일부 채널의 기록 확인 필요':total===0?'발행 목표를 설정해 주세요.':done===total?'모든 채널의 목표를 달성했어요!':'목표까지 '+(total-done)+'편 남았어요.')+'</p></div></div>'+rows+(active.length>3?'<button id="blogMore" type="button" aria-expanded="'+blogExpanded+'">'+(blogExpanded?'⌃ 접기':'⌄ 블로그 '+(active.length-3)+'개 더 보기')+'</button>':'')+aggregate+'<div class="note" style="margin-top:10px">전체 '+known.length+'/'+records.length+'개 블로그 확인 · 누적은 최근 확인값 합계 · <a href="#health">블로그 관리 ↗</a></div>';
+ if($('blogMore'))$('blogMore').onclick=()=>{blogExpanded=!blogExpanded;renderTodayGoals();$('blogMore')?.focus()};
 }
 function drawHomeWeek(){
  const svg=$('weeklyChart'),w=svg.clientWidth||330,l=w<360?40:48,end=w-17;
@@ -2669,6 +2715,112 @@ function start(){
   try{const v=JSON.parse(localStorage.getItem('dash.period')||'null');if(v&&v.P){P=v.P;CA=v.CA||'';CB=v.CB||''}}catch(_){}paintPbars();
   const t=location.hash.slice(1);showTab(TABS.includes(t)?t:'home');
 }
+// Blog registration and display preferences. Credentials remain in the collectors.
+const blogPalette=['#2468ed','#07996b','#8650d5','#ce5041','#b77702','#0d8794'];
+let blogExpanded=false,blogEditing=null;
+function blogRecords(){
+ const saved=Array.isArray(SET.blogRegistry)?SET.blogRegistry:[];
+ const raw=Array.isArray(H.channels)?H.channels:[];
+ const sources=new Map();
+ for(const c of raw)if(c.source==='ga4'||c.source.startsWith('naver:')||c.source.startsWith('wp:'))sources.set(c.source==='ga4'?'wp':c.source,c.name);
+ for(const c of CH)if(c.source==='ga4'||c.source.startsWith('naver:')||c.source.startsWith('wp:'))sources.set(c.source==='ga4'?'wp':c.source,c.name);
+ for(const p of POSTS)if(p.channel==='wp'||p.channel.startsWith('naver:')||p.channel.startsWith('wp:'))if(!sources.has(p.channel))sources.set(p.channel,p.channel==='wp'?'워드프레스':p.channel.split(':').slice(1).join(':'));
+ const result=[];
+ for(const b of saved)if(b&&typeof b.id==='string'&&typeof b.name==='string'&&!result.some(x=>x.id===b.id))result.push({...b});
+ for(const [id,name] of sources)if(!result.some(x=>x.id===id)){
+  const isWp=id==='wp'||id.startsWith('wp:');
+  result.push({id,name,platform:isWp?'wp':'naver',url:id==='wp'?'https://national-flag.com/':id.startsWith('naver:')?'https://blog.naver.com/'+id.slice(6):'',goal:Number(SET.postGoals?.[id]??(id==='wp'?3:result.filter(b=>b.platform==='naver').length===0?3:2)),color:blogPalette[result.length%blogPalette.length],active:true,order:result.length});
+ }
+ return result.sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+}
+function blogRecord(id){return blogRecords().find(b=>b.id===(id==='ga4'?'wp':id))}
+function blogColor(id){const value=blogRecord(id)?.color;return blogPalette.includes(value)?value:null}
+function blogCount(b){
+ const collected=H['blog_count:'+b.id];
+ if(Number.isSafeInteger(collected?.total)&&collected.total>=0&&(!b.manualChecked||String(collected.checked||'').slice(0,10)>=b.manualChecked))return {n:collected.total,when:String(collected.checked||collected._at||'').slice(0,10),source:'자동 확인'};
+ if(Number.isSafeInteger(b.manualTotal)&&b.manualTotal>=0&&b.manualChecked)return {n:b.manualTotal,when:b.manualChecked,source:'직접 확인'};
+ return {n:null,when:'',source:'전체 글 수 미확인'};
+}
+function blogStatus(b){
+ const link=H['blog_link:'+b.id],count=H['blog_count:'+b.id];
+ const connected=(Array.isArray(H.channels)?H.channels:[]).some(x=>x.source===(b.id==='wp'?'ga4':b.id));
+ if(!b.active)return '운영 중단';
+ if(link?.error)return '발행 기록 확인 필요';
+ if(connected)return b.platform==='naver'?'기존 네이버 수집 연결':'기존 구글 통계 연결';
+ if(link?.ok||count?.total!=null)return '발행 기록 연결 · 상세 통계 연결 대기';
+ return '연결 대기';
+}
+function validBlogAddress(platform,url){
+ const u=new URL(url.trim());
+ if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)throw Error('공개 HTTPS 블로그 주소를 입력해 주세요.');
+ if(platform==='naver'){
+  const match=u.pathname.match(/^\/([A-Za-z0-9_-]{1,50})\/?$/);
+  if(u.hostname!=='blog.naver.com'||!match)throw Error('네이버 블로그 홈 주소를 입력해 주세요.');
+  return {id:'naver:'+match[1],url:'https://blog.naver.com/'+match[1]};
+ }
+ if(!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(u.hostname)||u.hostname.endsWith('.local'))throw Error('공개 워드프레스 사이트 주소를 입력해 주세요.');
+ const path=u.pathname==='/ '||u.pathname==='/'?'':u.pathname.replace(/\/+$/,'');
+ return {id:u.hostname==='national-flag.com'&&!path?'wp':'wp:'+u.hostname+path,url:u.origin+path+'/'};
+}
+function safeBlogLabel(b){return esc(b.name)}
+async function writeBlogs(records){
+ if(!await saveSetting('blogRegistry',records))return false;
+ SET.blogRegistry=records;CH=channels();return true;
+}
+function renderBlogManager(){
+ const host=$('blogManagerList');
+ if(!host)return;
+ const records=blogRecords();
+ host.innerHTML=records.map((b,i)=>{
+  const count=blogCount(b);
+  return '<div class="blog-manage-row"><div class="blog-identity"><b><i style="background:'+esc(blogColor(b.id)||blogPalette[0])+'"></i>'+safeBlogLabel(b)+'</b><p>'+ (b.platform==='naver'?'네이버':'워드프레스')+' · '+esc(blogStatus(b))+' · 하루 목표 '+(Number(b.goal)||0)+'편</p><p>'+esc(b.url||'주소 확인 필요')+'</p><p>'+esc(count.n==null?count.source:'전체 '+num(count.n)+'편 · '+count.when+' '+count.source)+'</p></div><div class="blog-manage-actions"><button class="btn" type="button" data-blog-move="'+i+'" data-dir="-1" aria-label="위로" '+(i===0?'disabled':'')+'>↑</button><button class="btn" type="button" data-blog-move="'+i+'" data-dir="1" aria-label="아래로" '+(i===records.length-1?'disabled':'')+'>↓</button><button class="btn" type="button" data-blog-edit="'+i+'">수정</button></div></div>';
+ }).join('')||'<p class="sub">등록할 블로그를 추가해 주세요.</p>';
+}
+function openBlogForm(index=null){
+ const b=index==null?null:blogRecords()[index];blogEditing=b?.id??null;
+ $('blogForm').hidden=false;$('blogFormTitle').textContent=b?'블로그 정보 수정':'블로그 추가';
+ $('blogName').value=b?.name??'';$('blogPlatform').value=b?.platform??'naver';$('blogPlatform').disabled=!!b;$('blogUrl').value=b?.url??'';$('blogUrl').readOnly=!!b;
+ $('blogGoal').value=b?.goal??2;$('blogColor').value=blogPalette.includes(b?.color)?b.color:blogPalette[blogRecords().length%blogPalette.length];
+ $('blogActive').checked=b?.active!==false;$('blogManualTotal').value=b?.manualTotal??'';$('blogManualDate').value=b?.manualChecked??'';
+ $('blogFormStatus').textContent='';$('blogName').focus();
+}
+function initBlogManager(){
+ const form=$('blogForm');
+ $('blogAdd').onclick=()=>openBlogForm();
+ $('blogCancel').onclick=()=>{form.hidden=true;blogEditing=null};
+ $('blogManagerList').onclick=async e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  if(btn.dataset.blogEdit!=null){openBlogForm(Number(btn.dataset.blogEdit));return}
+  if(btn.dataset.blogMove!=null){
+   if(btn.disabled)return;btn.disabled=true;
+   try{const records=blogRecords(),i=Number(btn.dataset.blogMove),j=i+Number(btn.dataset.dir);if(j<0||j>=records.length)return;
+    [records[i],records[j]]=[records[j],records[i]];
+    if(await writeBlogs(records.map((b,k)=>({...b,order:k}))))renderBlogManager();
+   }finally{btn.disabled=false}
+  }
+ };
+ form.onsubmit=async e=>{
+  e.preventDefault();const button=$('blogSave');if(button.disabled)return;
+  button.disabled=true;$('blogFormStatus').textContent='';
+  try{
+   const records=blogRecords(),old=records.find(b=>b.id===blogEditing),name=$('blogName').value.trim(),platform=$('blogPlatform').value;
+   if(!name||name.length>60)throw Error('블로그 이름을 확인해 주세요.');
+   const address=old?{id:old.id,url:old.url}:validBlogAddress(platform,$('blogUrl').value);
+   if(!old&&records.some(b=>b.id===address.id||b.url===address.url))throw Error('이미 등록된 블로그예요.');
+   const goal=$('blogGoal').valueAsNumber;
+   if(!Number.isInteger(goal)||goal<0||goal>99)throw Error('발행 목표는 0~99편으로 지정해 주세요.');
+   const raw=$('blogManualTotal').value,date=$('blogManualDate').value;
+   const manualTotal=raw===''?null:Number(raw);
+   if(manualTotal!=null&&(!Number.isSafeInteger(manualTotal)||manualTotal<0||!date||date>today))throw Error('확인한 전체 글 수와 확인 날짜를 입력해 주세요.');
+   const value={...old,...address,name,platform,goal,color:$('blogColor').value,active:$('blogActive').checked,manualTotal,manualChecked:manualTotal==null?'':date,order:old?.order??records.length};
+   const next=old?records.map(b=>b.id===old.id?value:b):[...records,value];
+   if(await writeBlogs(next)){form.hidden=true;blogEditing=null;renderHealth();$('blogManagerStatus').textContent='저장했어요. 통계 연결은 수집 결과에 따라 표시돼요.'}
+  }catch(err){$('blogFormStatus').textContent=err.message||'저장하지 못했어요.'}
+  finally{button.disabled=false}
+ };
+}
+
+initBlogManager();
 const recoveryLink='https://leedh110-gif.github.io/blog-dashboard/?reset=1';
 const recoveryHash=new URLSearchParams(location.hash.slice(1));
 const recoveryRequested=new URLSearchParams(location.search).get('reset')==='1'||recoveryHash.get('type')==='recovery';
@@ -2697,7 +2849,7 @@ function showRecovery(session){
 async function boot(){
   if(TRIAL){
     $('trialBar').hidden=false;sample();
-    try{IDEAS=JSON.parse(localStorage.getItem('dash.ideas')||'null')||[{id:1,title:'이슈성 글 제목을 질문형으로 바꿔 보기',body:'일주일 동안 홈판 유입이 늘었는지 비교',tag:'이슈성',status:'doing',sort:0},{id:2,title:'워드프레스 글 하단에 관련 글 3개 넣기',body:'',tag:'워드프레스',status:'idea',sort:0},{id:3,title:'정보성 글 첫 문단 140자로 맞추기',body:'',tag:'정보성',status:'done',sort:0}];const g=localStorage.getItem('dash.set.goal');if(g)SET.goal=JSON.parse(g);const lg=localStorage.getItem('dash.ledger');if(lg)LED=JSON.parse(lg);const pg=localStorage.getItem('dash.set.postGoals');if(pg)SET.postGoals=JSON.parse(pg)}catch(_){}
+    try{IDEAS=JSON.parse(localStorage.getItem('dash.ideas')||'null')||[{id:1,title:'이슈성 글 제목을 질문형으로 바꿔 보기',body:'일주일 동안 홈판 유입이 늘었는지 비교',tag:'이슈성',status:'doing',sort:0},{id:2,title:'워드프레스 글 하단에 관련 글 3개 넣기',body:'',tag:'워드프레스',status:'idea',sort:0},{id:3,title:'정보성 글 첫 문단 140자로 맞추기',body:'',tag:'정보성',status:'done',sort:0}];const g=localStorage.getItem('dash.set.goal');if(g)SET.goal=JSON.parse(g);const lg=localStorage.getItem('dash.ledger');if(lg)LED=JSON.parse(lg);const pg=localStorage.getItem('dash.set.postGoals');if(pg)SET.postGoals=JSON.parse(pg);const br=localStorage.getItem('dash.set.blogRegistry');if(br)SET.blogRegistry=JSON.parse(br)}catch(_){}
     start();return;
   }
   if(!sb){
