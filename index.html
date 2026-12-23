@@ -546,9 +546,10 @@ header h1{letter-spacing:-.8px;font-size:21px}
  <label>구분 색상<select id="blogColor"><option value="#2468ed">파랑</option><option value="#07996b">초록</option><option value="#8650d5">보라</option><option value="#ce5041">빨강</option><option value="#b77702">주황</option><option value="#0d8794">청록</option></select></label>
  <label>확인한 전체 발행 수 (선택)<input id="blogManualTotal" type="number" min="0" placeholder="미확인"></label>
  <label>확인 날짜<input id="blogManualDate" type="date"></label>
+ <label class="blog-span blog-check"><input id="blogRebase" type="checkbox"> 입력값으로 누적 기준을 다시 설정</label>
  <label class="blog-span blog-check"><input id="blogActive" type="checkbox"> 운영 중</label>
  </div>
- <p class="sub">주소는 등록 후 기존 기록과 함께 유지합니다. 전체 글 수는 자동 조회 결과 또는 직접 확인한 날짜 기준으로 표시합니다.</p>
+ <p class="sub">주소는 등록 후 기존 기록과 함께 유지합니다. 네이버는 확인한 전체 글 수에 기준 이후 수집된 새 글을 더해요. 삭제·누락이 있으면 현재 글 수와 확인 날짜로 다시 보정하세요.</p>
  <p class="sub" id="blogFormStatus" role="alert"></p>
  <div class="blog-manage-actions"><button type="button" class="btn" id="blogCancel">취소</button><button class="btn pri" id="blogSave" type="submit">저장</button></div>
  </form>
@@ -872,6 +873,7 @@ async function loadLive(){
  SET=Object.fromEntries(settings.map(r=>[r.key,r.value]));
  IDEAS=ideas;LED=ledger.map(x=>({...x,amount:+x.amount}));ledgerOK=true;
  POSTS=posts;postsOK=true;
+ await refreshBlogDeltas();
 }
 
 /* ---------- 기간 ---------- */
@@ -1460,12 +1462,12 @@ function renderTodayGoals(){
    const unknown=!postsOK||pending, count=blogCount(b);partial||=unknown;
    total+=g;if(!unknown)done+=Math.min(g,n);
    const color=homeColor(b.id),bar=g&&g<=12?Array.from({length:g},(_,j)=>'<i style="background:'+(!unknown&&j<n?color:'var(--line)')+'"></i>').join(''):g?'<span style="width:'+(unknown?0:Math.min(100,n/g*100))+'%;background:'+color+'"></span>':'';
-   return '<div class="task" '+(i>=3&&!blogExpanded?'hidden':'')+'><div class="goal-blog"><span>'+esc(b.name)+'</span><small>'+(count.n==null?'누적 미확인':'누적 '+num(count.n)+'편')+'</small></div><div class="segments" style="'+(g>0&&g<=12?'background:none':'')+'">'+bar+'</div><b>'+(unknown?'–':n)+'/'+g+'</b></div>';
+   return '<div class="task" '+(i>=3&&!blogExpanded?'hidden':'')+'><div class="goal-blog"><span>'+esc(b.name)+'</span><small>'+(count.n==null?'누적 미확인':'누적 '+num(count.n)+'편'+(count.estimated?' · 수집 기준':''))+'</small></div><div class="segments" style="'+(g>0&&g<=12?'background:none':'')+'">'+bar+'</div><b>'+(unknown?'–':n)+'/'+g+'</b></div>';
  }).join('');
  const pct=total?Math.round(done/total*100):0,known=records.map(blogCount).filter(x=>x.n!=null);
  const month=today.slice(0,7),monthly=new Set(POSTS.filter(p=>p.published_at&&ymd(new Date(p.published_at)).startsWith(month)&&records.some(b=>b.id===p.channel)).map(p=>p.channel+'|'+p.post_key)).size;
  const aggregate='<div class="goal-accumulation"><div><span>전체 누적 발행'+(known.length<records.length?' · 일부':'')+'</span><b>'+(known.length?num(known.reduce((s,x)=>s+x.n,0))+'편':'미확인')+'</b></div><div><span>이번 달 확인된 발행</span><b>'+(postsOK?'+'+num(monthly)+'편':'미확인')+'</b></div></div>';
- $('progressToday').innerHTML='<div class="summary"><div class="circle" style="background:conic-gradient(var(--a) '+pct+'%,var(--light) 0)"><b>'+pct+'%</b></div><div><strong>'+done+' / '+total+'편</strong><p>'+(partial?'일부 채널의 기록 확인 필요':total===0?'발행 목표를 설정해 주세요.':done===total?'모든 채널의 목표를 달성했어요!':'목표까지 '+(total-done)+'편 남았어요.')+'</p></div></div>'+rows+(active.length>3?'<button id="blogMore" type="button" aria-expanded="'+blogExpanded+'">'+(blogExpanded?'⌃ 접기':'⌄ 블로그 '+(active.length-3)+'개 더 보기')+'</button>':'')+aggregate+'<div class="note" style="margin-top:10px">전체 '+known.length+'/'+records.length+'개 블로그 확인 · 누적은 최근 확인값 합계 · <a href="#health">블로그 관리 ↗</a></div>';
+ $('progressToday').innerHTML='<div class="summary"><div class="circle" style="background:conic-gradient(var(--a) '+pct+'%,var(--light) 0)"><b>'+pct+'%</b></div><div><strong>'+done+' / '+total+'편</strong><p>'+(partial?'일부 채널의 기록 확인 필요':total===0?'발행 목표를 설정해 주세요.':done===total?'모든 채널의 목표를 달성했어요!':'목표까지 '+(total-done)+'편 남았어요.')+'</p></div></div>'+rows+(active.length>3?'<button id="blogMore" type="button" aria-expanded="'+blogExpanded+'">'+(blogExpanded?'⌃ 접기':'⌄ 블로그 '+(active.length-3)+'개 더 보기')+'</button>':'')+aggregate+'<div class="note" style="margin-top:10px">전체 '+known.length+'/'+records.length+'개 블로그 확인 · 네이버는 기준값 + 새로 수집된 글 · <a href="#health">블로그 관리 ↗</a></div>';
  if($('blogMore'))$('blogMore').onclick=()=>{blogExpanded=!blogExpanded;renderTodayGoals();$('blogMore')?.focus()};
 }
 function drawHomeWeek(){
@@ -2735,10 +2737,38 @@ function blogRecords(){
 }
 function blogRecord(id){return blogRecords().find(b=>b.id===(id==='ga4'?'wp':id))}
 function blogColor(id){const value=blogRecord(id)?.color;return blogPalette.includes(value)?value:null}
+const blogDeltas=new Map();
+function baselineCutoff(b){
+ if(!Number.isSafeInteger(b.manualTotal)||b.manualTotal<0||!b.manualChecked)return null;
+ // A dated legacy baseline includes publications through that Korean calendar day.
+ return b.manualAt||b.manualChecked+'T23:59:59.999+09:00';
+}
+const deltaKey=b=>b.id+'|'+baselineCutoff(b);
+async function refreshBlogDeltas(){
+ const records=blogRecords().filter(b=>b.platform==='naver'&&baselineCutoff(b));
+ await Promise.all(records.map(async b=>{
+  const cutoff=baselineCutoff(b),key=deltaKey(b);
+  try{
+   if(TRIAL){
+    const ids=new Set(POSTS.filter(p=>p.channel===b.id&&p.published_at&&Date.parse(p.published_at)>Date.parse(cutoff)).map(p=>p.post_key));
+    blogDeltas.set(key,ids.size);return;
+   }
+   const {count,error}=await sb.from('posts').select('post_key',{head:true,count:'exact'}).eq('channel',b.id).gt('published_at',cutoff).abortSignal(readTimeout());
+   if(error||!Number.isSafeInteger(count)||count<0)throw Error('count');
+   blogDeltas.set(key,count);
+  }catch{blogDeltas.delete(key)}
+ }));
+}
 function blogCount(b){
  const collected=H['blog_count:'+b.id];
  if(Number.isSafeInteger(collected?.total)&&collected.total>=0&&(!b.manualChecked||String(collected.checked||'').slice(0,10)>=b.manualChecked))return {n:collected.total,when:String(collected.checked||collected._at||'').slice(0,10),source:'자동 확인'};
- if(Number.isSafeInteger(b.manualTotal)&&b.manualTotal>=0&&b.manualChecked)return {n:b.manualTotal,when:b.manualChecked,source:'직접 확인'};
+ if(Number.isSafeInteger(b.manualTotal)&&b.manualTotal>=0&&b.manualChecked){
+  if(b.platform==='naver'){
+   const added=blogDeltas.get(deltaKey(b));
+   return {n:b.manualTotal+(added??0),when:b.manualChecked,source:added==null?'기준값 · 새 글 확인 대기':'기준 '+num(b.manualTotal)+'편 + 확인된 새 글 '+num(added)+'편',estimated:true,added};
+  }
+  return {n:b.manualTotal,when:b.manualChecked,source:'직접 확인'};
+ }
  return {n:null,when:'',source:'전체 글 수 미확인'};
 }
 function blogStatus(b){
@@ -2765,7 +2795,7 @@ function validBlogAddress(platform,url){
 function safeBlogLabel(b){return esc(b.name)}
 async function writeBlogs(records){
  if(!await saveSetting('blogRegistry',records))return false;
- SET.blogRegistry=records;CH=channels();return true;
+ SET.blogRegistry=records;CH=channels();await refreshBlogDeltas();return true;
 }
 function renderBlogManager(){
  const host=$('blogManagerList');
@@ -2781,7 +2811,7 @@ function openBlogForm(index=null){
  $('blogForm').hidden=false;$('blogFormTitle').textContent=b?'블로그 정보 수정':'블로그 추가';
  $('blogName').value=b?.name??'';$('blogPlatform').value=b?.platform??'naver';$('blogPlatform').disabled=!!b;$('blogUrl').value=b?.url??'';$('blogUrl').readOnly=!!b;
  $('blogGoal').value=b?.goal??2;$('blogColor').value=blogPalette.includes(b?.color)?b.color:blogPalette[blogRecords().length%blogPalette.length];
- $('blogActive').checked=b?.active!==false;$('blogManualTotal').value=b?.manualTotal??'';$('blogManualDate').value=b?.manualChecked??'';
+ $('blogActive').checked=b?.active!==false;$('blogManualTotal').value=b?.manualTotal??'';$('blogManualDate').value=b?.manualChecked??today;$('blogRebase').checked=false;
  $('blogFormStatus').textContent='';$('blogName').focus();
 }
 function initBlogManager(){
@@ -2812,7 +2842,9 @@ function initBlogManager(){
    const raw=$('blogManualTotal').value,date=$('blogManualDate').value;
    const manualTotal=raw===''?null:Number(raw);
    if(manualTotal!=null&&(!Number.isSafeInteger(manualTotal)||manualTotal<0||!date||date>today))throw Error('확인한 전체 글 수와 확인 날짜를 입력해 주세요.');
-   const value={...old,...address,name,platform,goal,color:$('blogColor').value,active:$('blogActive').checked,manualTotal,manualChecked:manualTotal==null?'':date,order:old?.order??records.length};
+   const changed=manualTotal!==old?.manualTotal||date!==old?.manualChecked||$('blogRebase').checked;
+   const manualAt=manualTotal==null?'':!changed?old?.manualAt||'':date===today?new Date().toISOString():date+'T23:59:59.999+09:00';
+   const value={...old,...address,name,platform,goal,color:$('blogColor').value,active:$('blogActive').checked,manualTotal,manualChecked:manualTotal==null?'':date,manualAt,order:old?.order??records.length};
    const next=old?records.map(b=>b.id===old.id?value:b):[...records,value];
    if(await writeBlogs(next)){form.hidden=true;blogEditing=null;renderHealth();$('blogManagerStatus').textContent='저장했어요. 통계 연결은 수집 결과에 따라 표시돼요.'}
   }catch(err){$('blogFormStatus').textContent=err.message||'저장하지 못했어요.'}
@@ -2850,7 +2882,7 @@ async function boot(){
   if(TRIAL){
     $('trialBar').hidden=false;sample();
     try{IDEAS=JSON.parse(localStorage.getItem('dash.ideas')||'null')||[{id:1,title:'이슈성 글 제목을 질문형으로 바꿔 보기',body:'일주일 동안 홈판 유입이 늘었는지 비교',tag:'이슈성',status:'doing',sort:0},{id:2,title:'워드프레스 글 하단에 관련 글 3개 넣기',body:'',tag:'워드프레스',status:'idea',sort:0},{id:3,title:'정보성 글 첫 문단 140자로 맞추기',body:'',tag:'정보성',status:'done',sort:0}];const g=localStorage.getItem('dash.set.goal');if(g)SET.goal=JSON.parse(g);const lg=localStorage.getItem('dash.ledger');if(lg)LED=JSON.parse(lg);const pg=localStorage.getItem('dash.set.postGoals');if(pg)SET.postGoals=JSON.parse(pg);const br=localStorage.getItem('dash.set.blogRegistry');if(br)SET.blogRegistry=JSON.parse(br)}catch(_){}
-    start();return;
+    await refreshBlogDeltas();start();return;
   }
   if(!sb){
     const remembered=localStorage.getItem('studio.id');
