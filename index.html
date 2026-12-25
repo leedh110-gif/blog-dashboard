@@ -123,7 +123,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .season-panel .season-list-row button{padding:6px;min-height:36px}
 .season-panel .season-list-row .season-graph{grid-column:1/-1}
 @media(max-width:780px){.season-panel .season-list-row{grid-template-columns:1fr;gap:4px}.season-panel #seasonResults{padding:8px}.season-panel .season-card-grid{grid-template-columns:1fr}.season-panel .season-list-row button{min-height:42px}}
-</style></head>
+.season-history{max-height:180px;overflow:auto;text-align:left;line-height:1.8;font-size:14px;color:#243b53;grid-column:1/-1}</style></head>
 <body>
 
 <style>
@@ -2324,9 +2324,11 @@ function seasonalWorkspace(host,options) {
   rows=rows.filter(r=>{const k=norm(r.keyword);if(seen.has(k))return false;seen.add(k);return true});
   const verified=rows.length;
   if(mode===0)for(const keyword of ideas[month-1]){
-   const c=category(keyword);if((!cat||cat===c)&&!seen.has(norm(keyword))){rows.push({keyword,category:c,preview:true});seen.add(norm(keyword))}
+   const c=category(keyword);if((!cat||cat===c)&&!seen.has(norm(keyword))){const observed=data.find(r=>norm(r.keyword)===norm(keyword)&&r.points.length);rows.push({keyword,category:c,preview:true,observed});seen.add(norm(keyword))}
   }
   host.querySelector('.season-panel').style.setProperty('--season',colors[month-1]);
+  const latest=data.map(r=>r.series?.match(/^hub-(\d{4}-\d{2}-\d{2})-/)?.[1]).filter(Boolean).sort().at(-1);
+  if(latest&&!syncing)q('SyncStatus').textContent='최근 수집 '+latest+' · 저장된 자료를 사용해요.';
   let html='<div class="season-banner"><small>'+e(themes[month-1])+'</small><strong>'+month+'월 시즌 키워드 추천</strong><span>'+modes[mode]+' · 분석 확인 '+verified+'개</span></div>';
   if(mode===0&&!verified)html+='<p>아래는 편집 검토 후보예요. 검색 추이와 순위는 아직 미확인이에요.</p>';
   html+=verified?'<h4>TOP 1–3 핵심 추천</h4>':'<h4>이달의 검토 후보</h4>';
@@ -2335,18 +2337,19 @@ function seasonalWorkspace(host,options) {
     const name=e(r.keyword),d=detail===i, a=r.preview||mode===2?null:engine.plan(r,3),b=r.preview||mode===2?null:engine.plan(r,6);
     const rank='<span class="season-rank">'+(r.preview?'후보 '+(i+1):(i+1)+'위')+'</span>';
     const action='<div class="season-actions"><button class="kw-btn" data-copy="'+i+'">복사</button><button class="kw-btn" data-open="'+i+'">'+(isExisting(r.keyword)?'기존 글 검토':'키워드 검토')+'</button>'+
-      (!r.preview?'<button class="kw-btn" data-detail="'+i+'">상세</button>':'')+
+      ((!r.preview||r.observed)?'<button class="kw-btn" data-detail="'+i+'">상세</button>':'')+
       (!r.preview&&isExisting(r.keyword)&&b?'<button class="kw-btn" data-schedule="'+i+'" data-platform="wp">워프 일정</button><button class="kw-btn" data-schedule="'+i+'" data-platform="naver">네이버 일정</button>':'')+'</div>';
-    const info=mode===2?e(r.source)+' · 직전 두 구간 비교':r.preview?'검토 후보 · 검색 추이 미확인':
+    const info=mode===2?e(r.source)+' · 직전 두 구간 비교':r.preview?(r.observed?'관측 '+r.observed.points.length+'개월 · 이달의 반복 조건 미충족':'검토 후보 · 검색 추이 미확인'):
      '예상 최고 '+e(r.peakDate||'미확인')+' · 권장 네이버 '+e(a||'미확인')+' · 워드프레스 '+e(b||'미확인');
     const metric=r.preview?'':mode===2?'변동 +'+(r.rising*100).toFixed(1)+'%':r.lift!=null?'×'+r.lift.toFixed(1)+'배':'';
     const line='<div class="season-line">'+rank+'<b>'+name+'</b>'+(metric?'<span>'+e(metric)+'</span>':'')+'</div>';
+    const history=r.observed?'<div class="season-history">'+r.observed.points.map(p=>e(p.period)+' · '+e(p.value)).join(' / ')+'</div>':'';
     if(i===3)html+='<h4>'+(verified>=4?'4위 이후 추천':'추가 검토 후보')+'</h4><div class="season-list">';
-    if(i>=3){html+='<div class="season-list-row">'+line+'<small>'+info+'</small>'+action+(d?'<div class="season-graph">'+(r.curve?graph(r,a,b):'')+'</div>':'')+'</div>';return}
+    if(i>=3){html+='<div class="season-list-row">'+line+'<small>'+info+'</small>'+action+(d?'<div class="season-graph">'+(r.curve?graph(r,a,b):history)+'</div>':'')+'</div>';return}
     html+='<article class="season-item"><div class="season-card-grid"><div>'+line+'<p>'+info+'</p><small>'+
-     (r.preview?e(r.category)+' · 데이터 수집 후 분석 가능':mode===2?'최근 변동':e(r.source)+' · 반복 '+r.repeated+'/'+r.years+'년 · 올해 '+e(r.strength||'미확인')+' · '+e(r.audience||'성별·연령 미확인'))+
-     '</small></div><div class="season-graph">'+(!r.preview&&r.curve?graph(r,a,b):'<small>추이 미확인</small>')+'</div></div>'+action+
-     (d?'<p>권장일은 과거 추이에 따른 추정이에요. 정책 일정은 공식 발표를 확인하세요.</p>':'')+'</article>';
+     (r.preview?e(r.category)+(r.observed?' · '+e(r.observed.source):' · 데이터 수집 후 분석 가능'):mode===2?'최근 변동':e(r.source)+' · 반복 '+r.repeated+'/'+r.years+'년 · 올해 '+e(r.strength||'미확인')+' · '+e(r.audience||'성별·연령 미확인'))+
+     '</small></div><div class="season-graph">'+(!r.preview&&r.curve?graph(r,a,b):r.observed?'<small>상세에서 월별 관심도 확인</small>':'<small>추이 미확인</small>')+'</div></div>'+action+
+     (d&&r.preview?history:d?'<p>권장일은 과거 추이에 따른 추정이에요. 정책 일정은 공식 발표를 확인하세요.</p>':'')+'</article>';
   });
   if(rows.length>3)html+='</div>';
   q('Results').innerHTML=html;
@@ -2392,8 +2395,8 @@ function seasonalWorkspace(host,options) {
    }
    data=[...merged.values()];draw();daily();
    if(result.stored!==result.series.length){status.textContent='조회 '+result.series.length+'개 · 저장 '+(result.stored||0)+'개. 미저장 자료는 현재 화면에서만 볼 수 있어요.';return}
-   if(!await writeSetting('season-last-check-v1',now()))status.textContent='자료는 저장했지만 확인일 저장에 실패했어요.';
-   else status.textContent='자료 저장 완료 · '+now();
+   status.textContent='자료 저장 완료 · '+result.stored+'개 · '+now();
+
    draw();daily();
   }catch(err){status.textContent=err?.message||'연결을 확인하세요.'}
   finally{syncing=false;q('Fetch').disabled=false}
@@ -2405,7 +2408,7 @@ function seasonalWorkspace(host,options) {
   if(!await writeSetting('season-auto-v1',v)){q('Auto').checked=!v;return}
   if(v)sync();
  };
- if(q('Auto').checked&&readSetting('season-last-check-v1')!==now())setTimeout(sync,0);
+ if(q('Auto').checked&&!data.some(r=>r.series?.startsWith('hub-'+now()+'-'+month+'-')))setTimeout(sync,0);
  q('Cat').onchange=ev=>{cat=ev.target.value;detail=-1;draw()};
  q('Template').onclick=()=>{
   const url=URL.createObjectURL(new Blob(['keyword,period,value,source,category,series_id,event_date,audience\n'],{type:'text/csv;charset=utf-8'}));
