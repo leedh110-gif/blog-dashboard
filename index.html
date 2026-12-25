@@ -2172,28 +2172,39 @@ function keywordWorkspace(uid){
   }
   return found;
  }
+ let trashKeys=new Map();
  let batchKey='',removed=[],trash=new Map(),archiveResults=[];
  function merged(){
   const all=new Map(remote);for(const e of events())if(!all.has(e.key))all.set(e.key,e);
-  const ordered=[...all.values()].sort((a,b)=>a.at-b.at||a.key.localeCompare(b.key));
-  records=fold(ordered);
-  // Keep original records and their history intact. Only move visibility between lists.
-  const deleted=new Set();
-  for(const e of ordered){
-   if(!Array.isArray(e.archiveIds))continue;
+  let ordered=[...all.values()].sort((a,b)=>a.at-b.at||a.key.localeCompare(b.key));
+  // Only discard history through the exact trash operation the user confirmed.
+  const cutoff=new Map(),deletedBy=new Map();
+  ordered.forEach((e,index)=>{
+   if(!Array.isArray(e.archiveIds))return;
    for(const id of e.archiveIds){
-    if(e.kind==='보관함 삭제')deleted.add(id);
-    if(e.kind==='보관함 복원')deleted.delete(id);
+    if(e.kind==='보관함 삭제')deletedBy.set(id,e.key);
+    if(e.kind==='보관함 복원')deletedBy.delete(id);
+    if(e.kind==='휴지통 비우기'&&deletedBy.has(id)&&e.trashKeys?.[id]===deletedBy.get(id)){
+     cutoff.set(id,index);
+     deletedBy.delete(id);
+    }
    }
-  }
+  });
+  if(cutoff.size)ordered=ordered.map((e,index)=>{
+   const keep=id=>index>(cutoff.get(id)??-1);
+   return {...e,changes:e.changes.filter(p=>keep(p.id))};
+  });
+  records=fold(ordered);
+  trashKeys=deletedBy;
   trash=new Map();
-  for(const id of deleted){
+  for(const id of deletedBy.keys()){
    if(!records.has(id))continue;
    trash.set(id,records.get(id));records.delete(id);chosen.delete(id);
   }
   const last=ordered.filter(e=>e.changes.some(p=>p.check)).at(-1);
   batchKey=last?.key||'';
   removed=[];
+  batch=[];
   if(last){
    const hidden=new Set();
    for(const e of ordered){
@@ -2262,6 +2273,7 @@ function keywordWorkspace(uid){
  }
  function commit(changes,kind,recent,archiveIds){
   const key=prefix+crypto.randomUUID(),e={key,version:'3.1',at:Date.now(),kind,changes,recent,archiveIds};
+  if(kind==='휴지통 비우기')e.trashKeys=Object.fromEntries(archiveIds.map(id=>[id,trashKeys.get(id)]));
   if(!save('event:'+key,e))throw Error('저장 공간이 부족해요. 입력을 유지했어요. 공간을 확보하고 다시 시도하세요.');
   merged();
  }
@@ -2401,7 +2413,7 @@ function keywordWorkspace(uid){
   q('total').textContent='보관함 '+records.size+'개';
   q('bin').hidden=!trash.size;
   q('bin').querySelector('summary').textContent='휴지통 '+trash.size+'개 · 복원하기';
-  q('bin-items').innerHTML=trash.size?btn('library-restore-all','모두 복원','ghost')+
+  q('bin-items').innerHTML=trash.size?'<div class="kw-row">'+btn('library-restore-all','모두 복원','ghost')+btn('empty-bin','휴지통 비우기','kw-remove')+'</div>'+
    [...trash.values()].reverse().map(r=>'<div class="kw-row" data-trash="'+esc(r.id)+'"><span>'+esc(r.word)+'</span>'+btn('library-restore','복원','ghost')+'</div>').join(''):'';
   if(tab===2)studio.calendar();
   if(tab===1){
@@ -2642,6 +2654,19 @@ function keywordWorkspace(uid){
    case 'more-signals':showCount+=10;drawSignals();break;
    case 'draft':edit(r);q('writer').open=true;q('writer').scrollIntoView({block:'start'});break;
    case 'prompt':try{await navigator.clipboard.writeText(q('prompt').value);el.textContent='복사 완료'}catch{q('prompt').select();el.textContent='선택된 내용을 복사하세요'}break;
+   case 'empty-bin':{
+    if(!ready||busy||syncing||collecting||!trash.size)break;
+    const ids=[...trash.keys()];
+    if(!confirm('휴지통의 키워드 '+ids.length+'개를 모두 삭제할까요?\n대시보드에서 키워드와 분석 이력을 복원할 수 없어요.'))break;
+    try{
+     commit([],'휴지통 비우기',undefined,ids);
+     reportCollect('');
+     refresh();
+     await sync();
+     if(TRIAL||!pending().length)say('휴지통에서 '+ids.length+'개를 삭제했어요.');
+    }catch(err){say(err.message,true)}
+    break;
+   }
    case 'library-delete':
    case 'library-restore':
    case 'library-restore-all':{
