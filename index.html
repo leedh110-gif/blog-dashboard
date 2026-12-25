@@ -1079,6 +1079,8 @@ const pct2=(a,b)=>b?(a/b*100).toFixed(1)+'%':'–';
 function postLink(r){const u=r.url||(r.channel.startsWith('naver:')&&/^\d+$/.test(r.post_key)?`https://blog.naver.com/${r.channel.slice(6)}/${r.post_key}`:'');return u&&/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title||r.post_key)}</a>`:esc(r.title||r.post_key)}
 // Weekly reports use the same dated metrics and post summaries as 글 성과.
 // All image processing stays in the browser. Only reviewed text is saved by the report.
+// All image processing stays in the browser. Only reviewed text is saved by the report.
+// All image processing stays in the browser. Only reviewed text is saved by the report.
 function initWeeklyOCR(host, blog) {
  const box=document.createElement('details');
  box.className='weekly-ocr';
@@ -1116,11 +1118,11 @@ function initWeeklyOCR(host, blog) {
    status('8MB 이하 PNG, JPEG, WebP 이미지를 선택하세요.');return;
   }
   const seq=++generation;owner=blog.value;busy=true;el('Apply').disabled=true;el('File').disabled=true;
-  let worker;
+  let worker,bitmap;
   try{
    status('한국어 인식 도구를 준비하고 있어요…');
-   const bitmap=await createImageBitmap(file);
-   const oversized=bitmap.width*bitmap.height>20000000;bitmap.close();
+   bitmap=await createImageBitmap(file);
+   const oversized=bitmap.width*bitmap.height>20000000;
    if(oversized)throw Error('이미지가 너무 커요. 필요한 부분만 잘라 다시 선택하세요.');
    const api=await library();
    worker=await api.createWorker('kor+eng',1,{
@@ -1128,13 +1130,47 @@ function initWeeklyOCR(host, blog) {
     workerBlobURL:false,cacheMethod:'none',
     logger:m=>{if(m.status==='recognizing text'&&seq===generation)status('글자 인식 중 '+Math.round(m.progress*100)+'%')}
    });
-   const result=await worker.recognize(file);
+   const result=await worker.recognize(file,{}, {tsv:true});
+   // Small decimal points are often missed in full-page recognition.
+   // Re-read only percentage words at 5x size and accept a decimal only
+   // when the enlarged image supports the same digits.
+   const words=(result.data.tsv||'').split('\n').map(line=>line.split('\t'))
+    .filter(c=>c[0]==='5'&&/^\d+%$/.test(c[11]||''));
+   const checks=[];
+   if(words.length){
+    await worker.setParameters({tessedit_char_whitelist:'0123456789.%',tessedit_pageseg_mode:'7'});
+    for(const c of words.slice(0,40)){
+     if(seq!==generation)break;
+     if(Number(c[11].slice(0,-1))>=100){checks.push(null);continue}
+     status('비율 확대 확인 중 '+(checks.length+1)+' / '+Math.min(words.length,40));
+     const [x,y,w,h]=c.slice(6,10).map(Number);
+     if(![x,y,w,h].every(Number.isFinite)||w<=0||h<=0){checks.push(null);continue}
+     const left=Math.max(0,x-4),top=Math.max(0,y-4);
+     const width=Math.min(bitmap.width-left,w+8),height=Math.min(bitmap.height-top,h+8);
+     const canvas=document.createElement('canvas'),scale=5;
+     canvas.width=width*scale;canvas.height=height*scale;
+     const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+     ctx.drawImage(bitmap,left,top,width,height,0,0,canvas.width,canvas.height);
+     try{
+      const check=await worker.recognize(canvas);
+      const candidate=check.data.text.replace(/\s/g,'');
+      const match=candidate.match(/^(\d{1,3}\.\d{1,2})%$/);
+      checks.push(match&&Number(match[1])<=100&&candidate.replace(/\D/g,'')===c[11].replace(/\D/g,'')&&check.data.confidence>=65?candidate:null);
+     }catch{checks.push(null)}
+    }
+   }
+   let index=0,uncertain=0;
+   const text=result.data.text.replace(/(?<![\d.])\d+%/g,original=>{
+    const word=words[index],candidate=checks[index++];
+    if(word?.[11]===original&&candidate)return candidate;
+    uncertain++;return '[비율 확인: '+original+']';
+   });
    if(seq!==generation)return;
-   el('Text').value=result.data.text.trim();
+   el('Text').value=text.trim();
    el('Apply').disabled=!el('Text').value;
-   status('인식 완료. 검색어와 숫자, 소수점, %를 직접 확인하세요.');
+   status(uncertain?'인식 완료. 표시된 비율 '+uncertain+'개는 원본과 대조해 수정하세요.':'인식 완료. 검색어와 숫자, 소수점, %를 직접 확인하세요.');
   }catch(e){if(seq===generation)status(e.message?.includes('이미지가 너무')?e.message:'인식에 실패했어요. 웹 주소로 열었는지 확인하고 더 작은 캡처로 다시 시도하세요.')}
-  finally{if(worker)await worker.terminate();busy=false;el('File').disabled=false}
+  finally{if(worker)await worker.terminate();bitmap?.close();busy=false;el('File').disabled=false}
  }
  el('File').onchange=e=>{const f=e.target.files[0];if(f)recognize(f);e.target.value=''};
  el('Paste').addEventListener('paste',e=>{
