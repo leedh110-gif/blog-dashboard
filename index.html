@@ -58,6 +58,20 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .season-item svg{display:block;width:180px;max-width:100%;color:var(--season)}
 .season-item span{color:var(--season);font-weight:700}
 @media(max-width:600px){.season-panel{padding:12px}.season-panel button{min-height:42px}}
+
+.season-panel .season-banner{background:linear-gradient(120deg,var(--season),#203448);color:#fff;border-radius:18px;padding:22px;margin:18px 0 12px;display:grid;gap:6px}
+.season-banner small{color:white;background:#ffffff26;border-radius:20px;padding:5px 12px;justify-self:start;font-weight:700}
+.season-banner strong{font-size:clamp(23px,3vw,34px)}.season-banner span{color:#e6f1fa;font-size:13px}
+.season-panel .season-item,.season-list-row{background:#fff;border:1px solid #dce4ee;border-left:5px solid var(--season);border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 3px 12px #213a5310}
+.season-card-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,24%);align-items:center;gap:12px}
+.season-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.season-line b{font-size:19px}.season-rank{background:var(--season);color:white!important;padding:4px 9px;border-radius:8px;font-weight:700}
+.season-line>span:last-child:not(.season-rank){background:#e7eef5;border-radius:8px;padding:4px 8px;color:#24455b}
+.season-graph{color:var(--season);text-align:center}.season-graph svg{width:100%;max-width:260px;margin:auto}.season-graph small{border:1px dashed #b4c4d3;border-radius:10px;padding:16px;display:block;color:#526779}
+.season-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.season-actions button{font-size:13px}
+.season-list-row{border-left-width:1px;padding:10px 14px;margin:6px 0}.season-list-row .season-line b{font-size:16px}
+.season-sync{padding:12px;border-radius:12px;background:#e7eef8;color:#243b53}.season-sync label{display:inline-flex;align-items:center;gap:7px}.season-sync input{width:auto}.season-sync p{font-size:13px;margin:5px}
+@media(max-width:600px){.season-card-grid{grid-template-columns:1fr}.season-graph svg{max-width:200px}.season-graph small{padding:7px}.season-panel .season-item{padding:12px}}
+
 </style></head>
 <body>
 
@@ -2169,10 +2183,11 @@ function seasonalEngine() {
 
 function seasonalWorkspace(host,options) {
  const {escape,readSetting,writeSetting,openKeyword,isExisting,needsUpdate,scheduleKeyword,parseCsv,issueCandidates}=options;
+ const ideas=[["연말정산 간소화","기초연금 지급일","건강보험료 정산","겨울철 난방비 지원","자동차세 연납","겨울철 독감 예방","설 명절 지원","겨울철 전기요금","연초 복지 신청","겨울 여행"],["연말정산 환급금","건강보험 피부양자","봄철 채용","초등학교 입학 준비","새학기 지원금","기초연금 신청","봄 이사 지원","교육비 지원","봄철 알레르기","청년 일자리"],["근로장려금 신청","건강보험료 조회","봄철 미세먼지","국가장학금 신청","봄 이사 전입신고","봄철 채용 공고","양육수당 신청","주거급여 신청","봄 축제","자동차 보험 갱신"],["근로장려금 자격","건강보험 직장인 정산","종합소득세 신고 준비","봄철 건강검진","봄 축제 일정","전세 보증 지원","미세먼지 지원","봄철 일자리","자녀 교육비","주택 공시가격"],["종합소득세 신고","근로장려금 정기신청","어버이날 지원","건강보험료 조회","가정의 달 지원금","자녀장려금","여름 일자리","건강검진 예약","여름 여행 준비","어린이날 행사"],["종합소득세 환급","자동차세 납부","여름 전기요금","에너지바우처 신청","여름철 일자리","장마 대비 지원","건강보험료 납부","여름 건강관리","여름 축제","여름방학 돌봄"],["여름 전기요금 지원","재산세 납부","장마철 지원금","여름철 온열질환","하계 일자리","폭염 취약계층 지원","여름방학 지원","여름 축제 일정","건강보험료 조회","여름 휴가 지원"],["건강보험료 조회","가을 일자리","주택 재산세","추석 지원금","새학기 교육비","가을 축제","폭염 지원","에너지바우처 사용","가을 건강검진","추석 교통 지원"],["추석 지원금","근로장려금 반기신청","가을 일자리","건강보험 피부양자","추석 교통비","가을 축제 일정","가을 이사 지원","건강검진 예약","추석 명절 지원","가을 여행"],["건강보험료 정산","겨울 난방비 지원","독감 예방접종","가을 축제","연말정산 준비","겨울 일자리","겨울철 복지 지원","전세 계약 갱신","건강검진 대상","가을 여행"],["겨울철 난방비 지원","연말정산 준비","건강검진 대상 조회","독감 예방접종","김장 지원","겨울 일자리","에너지바우처 사용","겨울철 전기요금","겨울 여행","수능 이후 지원"],["연말정산 준비","자동차세 납부","겨울 난방비 지원","건강검진 마감","겨울철 복지 지원","기초연금 지급일","연말정산 공제","겨울철 전기요금","새해 일자리","겨울 축제"]];
  const engine=seasonalEngine(), key='seasonal-series-v2';
  const cats=['정부정책·지원금','국민연금·기초연금','건강보험·의료비','세금·환급금','부동산·주거','고용·일자리','건강·생활정보','쇼핑·상품','여행·축제','교육·육아'];
  const modes=['월별 추천','선점 키워드','급상승 키워드','반복 시즌 키워드','기존 글 업데이트 추천'];
- const colors=['#266386','#475d92','#a74971','#287455','#ad3655','#247d83','#2575ae','#21796e','#98622e','#a04931','#79523e','#267157'];
+ const colors=['#266386','#475d92','#a74971','#287455','#ad3655','#247d83','#2575ae','#21796e','#98622e','#a04931','#79523e','#267157','#205b48'];
  const now=()=>ymd(new Date()), e=escape;
  let data=readSetting(key)||[], month=+now().slice(5,7), mode=0, cat='', pending=null, detail=-1;
  let mix=readSetting('seasonal-daily-mix-v1')||[3,1,1];
@@ -2181,6 +2196,7 @@ function seasonalWorkspace(host,options) {
  host.innerHTML='<div class="season-panel card"><h3>시즌 키워드 분석</h3><p class="kw-muted">상대 관심도 기반 추천이에요. 검색 횟수와 판매량은 별도 지표예요.</p>'+
   '<details><summary>오늘의 작성 후보</summary><div id="seasonDaily"></div><label>선점 <input id="seasonMix0" type="number" min="0" max="5"></label><label>현재 상승 <input id="seasonMix1" type="number" min="0" max="5"></label><label>정책 이슈 <input id="seasonMix2" type="number" min="0" max="5"></label><button type="button" class="kw-btn" id="seasonMixSave">비율 저장</button><p id="seasonMixStatus" role="status"></p></details>'+
   '<div id="seasonMonths"></div><label>카테고리 <select id="seasonCat"></select></label><div id="seasonModes"></div>'+
+  '<div class="season-sync"><button type="button" class="kw-btn" id="seasonFetch">네이버 시즌 자료 수집</button><label><input type="checkbox" id="seasonAuto"> 접속 시 새 자료 자동 확인</label><p id="seasonSyncStatus" role="status">저장된 자료를 우선 사용해요. API 연결은 별도 설정이 필요해요.</p></div>'+
   '<div id="seasonResults" aria-live="polite"></div><details><summary>시즌 자료 가져오기</summary>'+
   '<p>UTF-8 CSV 열은 keyword,period,value,source,category이며 series_id,event_date,audience는 선택 열이에요. period는 월(YYYY-MM) 또는 주 시작일(YYYY-MM-DD), value는 0~100 상대 관심도예요. 같은 조회 기준의 자료만 한 series_id로 묶으세요.</p>'+
   '<p>source는 네이버 데이터랩 또는 쇼핑인사이트예요. 이동 명절은 주별 자료와 해당 연도의 실제 event_date가 필요해요. 다음 행사 날짜는 상세에서 추가할 수 있어요.</p>'+
@@ -2188,6 +2204,8 @@ function seasonalWorkspace(host,options) {
   '<button type="button" class="kw-btn" id="seasonSave" disabled>검토한 자료 저장</button><p id="seasonStatus" role="status"></p></details></div>';
  const q=id=>host.querySelector('#season'+id);
  q('Cat').innerHTML='<option value="">전체</option>'+cats.map(c=>'<option>'+e(c)+'</option>').join('');
+ const themes=['한겨울 · 연말정산','늦겨울 · 새학기 준비','초봄 · 지원금 신청','봄나들이 · 세금 준비','가정의 달 · 세금 신고','초여름 · 에너지','한여름 · 장마','늦여름 · 새학기','초가을 · 명절','가을 · 건강관리','초겨울 · 난방','연말 · 복지 정보'];
+ const category=w=>/연금/.test(w)?cats[1]:/건강보험|의료비/.test(w)?cats[2]:/세금|연말정산|환급|자동차세|재산세/.test(w)?cats[3]:/일자리|채용/.test(w)?cats[5]:/이사|전세|주거|주택/.test(w)?cats[4]:/축제|여행/.test(w)?cats[8]:/교육|새학기|입학|장학|돌봄|방학/.test(w)?cats[9]:/건강|독감|미세먼지|알레르기|검진|온열/.test(w)?cats[6]:cats[0];
  const id=r=>JSON.stringify([r.keyword,r.source,r.category,r.series]);
  function daily(){
   const today=now(),m=+today.slice(5,7),season=[],rising=[];
@@ -2243,21 +2261,36 @@ function seasonalWorkspace(host,options) {
   if(mode===4)rows=rows.filter(r=>needsUpdate(r.keyword));
   if(mode===1)rows=rows.filter(r=>{const d=engine.plan(r,6);return d&&engine.diff(d,now())>=0&&engine.diff(d,now())<=60});
   rows.sort((a,b)=>mode===2?b.rising-a.rising:(b.lift||0)*b.repeated/b.years-(a.lift||0)*a.repeated/a.years);
-  const seen=new Set();rows=rows.filter(r=>{const k=r.keyword.replace(/\s/g,'').toLowerCase();if(seen.has(k))return false;seen.add(k);return true});
-  const naver=r=>engine.plan(r,3),wp=r=>engine.plan(r,6);
-  q('Results').innerHTML='<div class="season-head"><b>'+month+'월 시즌 키워드</b><p>'+modes[mode]+' · 확인된 후보 '+rows.length+'개</p></div>'+
-   (rows.length?rows.slice(0,30).map((r,i)=>{
-    const d=detail===i, name=e(r.keyword),a=naver(r),b=wp(r);
-    const days=b?engine.diff(b,now()):null;
-    const urgency=days==null?'일정 미확인':days<0?'선점 적기 검토':days===0?'오늘 작성':days<=7?'7일 이내':days<=30?'30일 이내':days<=60?'60일 이내':'향후 작성';
-    if(mode===2)return '<article class="season-item"><b>'+(i+1)+'위 · '+name+'</b><p>직전 구간 대비 +'+(r.rising*100).toFixed(1)+'% · '+e(r.source)+'</p><small>같은 시리즈의 마지막 두 구간 비교</small><div><button class="kw-btn" data-copy="'+i+'">복사</button><button class="kw-btn" data-open="'+i+'">키워드 검토</button></div></article>';
-    return '<article class="season-item"><b>'+(i+1)+'위 · '+name+'</b> <span>×'+r.lift.toFixed(1)+'</span>'+
-     (i<3?graph(r,a,b):'')+'<p>반복 '+r.repeated+'/'+r.years+'년 · 올해 '+r.strength+' · 예상 최고 '+e(r.peakDate)+'</p>'+
-     '<p>'+urgency+' · 네이버 '+e(a||'미확인')+' · 워드프레스 '+e(b||'미확인')+'</p><small>'+e(r.source)+' · '+e(r.category)+' · 상대 관심도</small>'+
-     '<div><button class="kw-btn" data-detail="'+i+'">상세</button><button class="kw-btn" data-copy="'+i+'">복사</button><button class="kw-btn" data-open="'+i+'">'+(isExisting(r.keyword)?'기존 글 검토':'보관함 등록 준비')+'</button>'+
-     (isExisting(r.keyword)?'<button class="kw-btn" data-schedule="'+i+'" data-platform="naver">네이버 일정</button><button class="kw-btn" data-schedule="'+i+'" data-platform="wp">워드프레스 일정</button>':'')+'</div>'+
-     (d?'<p>월별 자료는 월 중순 기준 추정이에요. 날짜는 공식 발표와 실제 수요를 확인하세요. '+e(r.audience||'성별·연령 미확인')+'</p>':'')+'</article>';
-   }).join(''):'<p>추천할 자료가 없어요. 비교 가능한 과거 2년 이상 자료를 가져오세요.</p>');
+  const seen=new Set(),norm=w=>w.replace(/\s/g,'').toLowerCase();
+  rows=rows.filter(r=>{const k=norm(r.keyword);if(seen.has(k))return false;seen.add(k);return true});
+  const verified=rows.length;
+  if(mode===0)for(const keyword of ideas[month-1]){
+   const c=category(keyword);if((!cat||cat===c)&&!seen.has(norm(keyword))){rows.push({keyword,category:c,preview:true});seen.add(norm(keyword))}
+  }
+  host.querySelector('.season-panel').style.setProperty('--season',colors[month-1]);
+  let html='<div class="season-banner"><small>'+e(themes[month-1])+'</small><strong>'+month+'월 시즌 키워드 추천</strong><span>'+modes[mode]+' · 분석 확인 '+verified+'개</span></div>';
+  if(mode===0&&!verified)html+='<p>아래는 편집 검토 후보예요. 검색 추이와 순위는 아직 미확인이에요.</p>';
+  html+='<h4>TOP 1–3 핵심 추천</h4>';
+  if(!rows.length)html+='<p>이 조건의 확인된 자료가 없어요. 시즌 자료를 수집하거나 가져오세요.</p>';
+  rows.slice(0,30).forEach((r,i)=>{
+    const name=e(r.keyword),d=detail===i, a=r.preview?null:engine.plan(r,3),b=r.preview?null:engine.plan(r,6);
+    const rank='<span class="season-rank">'+(r.preview?'후보 '+(i+1):(i+1)+'위')+'</span>';
+    const action='<div class="season-actions"><button class="kw-btn" data-copy="'+i+'">복사</button><button class="kw-btn" data-open="'+i+'">'+(isExisting(r.keyword)?'기존 글 검토':'키워드 검토')+'</button>'+
+      (!r.preview?'<button class="kw-btn" data-detail="'+i+'">상세</button>':'')+
+      (!r.preview&&isExisting(r.keyword)&&b?'<button class="kw-btn" data-schedule="'+i+'" data-platform="wp">워프 일정</button><button class="kw-btn" data-schedule="'+i+'" data-platform="naver">네이버 일정</button>':'')+'</div>';
+    const info=r.preview?'검토 후보 · 검색 추이 미확인':
+     '예상 최고 '+e(r.peakDate||'미확인')+' · 권장 네이버 '+e(a||'미확인')+' · 워드프레스 '+e(b||'미확인');
+    const metric=r.preview?'':mode===2?'변동 +'+(r.rising*100).toFixed(1)+'%':r.lift!=null?'×'+r.lift.toFixed(1)+'배':'';
+    const line='<div class="season-line">'+rank+'<b>'+name+'</b>'+(metric?'<span>'+e(metric)+'</span>':'')+'</div>';
+    if(i===3)html+='<h4>4위 이후 추천</h4><div class="season-list">';
+    if(i>=3){html+='<div class="season-list-row">'+line+'<small>'+info+'</small>'+action+'</div>';return}
+    html+='<article class="season-item"><div class="season-card-grid"><div>'+line+'<p>'+info+'</p><small>'+
+     (r.preview?e(r.category)+' · 데이터 수집 후 분석 가능':e(r.source)+' · 반복 '+(r.repeated||0)+'/'+(r.years||0)+'년 · 올해 '+e(r.strength||'미확인')+' · '+e(r.audience||'성별·연령 미확인'))+
+     '</small></div><div class="season-graph">'+(!r.preview&&r.curve?graph(r,a,b):'<small>추이 미확인</small>')+'</div></div>'+action+
+     (d?'<p>권장일은 과거 추이에 따른 추정이에요. 정책 일정은 공식 발표를 확인하세요.</p>':'')+'</article>';
+  });
+  if(rows.length>3)html+='</div>';
+  q('Results').innerHTML=html;
   q('Results').querySelectorAll('button').forEach(b=>b.onclick=()=>{
    const d=b.dataset,i=+(d.detail??d.copy??d.open??d.schedule),r=rows[i];if(!r)return;
    if(d.detail!=null){detail=detail===i?-1:i;draw()}
@@ -2284,6 +2317,35 @@ function seasonalWorkspace(host,options) {
   const b=ev.target.closest('[data-sm],[data-st]');if(!b)return;
   if(b.dataset.sm)month=+b.dataset.sm;if(b.dataset.st!=null)mode=+b.dataset.st;detail=-1;draw();
  });
+ let syncing=false;
+ async function sync(){
+  if(syncing)return;
+  const status=q('SyncStatus');if(!options.collectSeason){status.textContent='네이버 연결 설정이 필요해요.';return}
+  syncing=true;q('Fetch').disabled=true;
+  try{
+   status.textContent='네이버 자료를 확인하고 있어요.';
+   const result=await options.collectSeason(month);
+   if(!Array.isArray(result?.series)||!result.series.length)throw Error('연결 설정 또는 조회 결과를 확인하세요.');
+   const merged=new Map(data.map(r=>[id(r),r]));
+   for(const r of result.series){
+    if(!r||typeof r.keyword!=='string'||r.source!=='네이버 데이터랩'||!cats.includes(r.category)||typeof r.series!=='string'||!Array.isArray(r.points)||!r.points.every(p=>/^\d{4}-(0[1-9]|1[0-2])$/.test(p.period)&&Number.isFinite(p.value)&&p.value>=0&&p.value<=100))continue;
+    if(!merged.has(id(r)))merged.set(id(r),r);
+   }
+   if(!await save([...merged.values()]))throw Error('자료 저장에 실패했어요.');
+   if(!await writeSetting('season-last-check-v1',now()))status.textContent='자료는 저장했지만 확인일 저장에 실패했어요.';
+   else status.textContent='자료 저장 완료 · '+now();
+   draw();daily();
+  }catch(err){status.textContent=err?.message||'연결을 확인하세요.'}
+  finally{syncing=false;q('Fetch').disabled=false}
+ }
+ q('Fetch').onclick=sync;
+ q('Auto').checked=readSetting('season-auto-v1')===true;
+ q('Auto').onchange=async()=>{
+  const v=q('Auto').checked;
+  if(!await writeSetting('season-auto-v1',v)){q('Auto').checked=!v;return}
+  if(v)sync();
+ };
+ if(q('Auto').checked&&readSetting('season-last-check-v1')!==now())setTimeout(sync,0);
  q('Cat').onchange=ev=>{cat=ev.target.value;detail=-1;draw()};
  q('Template').onclick=()=>{
   const url=URL.createObjectURL(new Blob(['keyword,period,value,source,category,series_id,event_date,audience\n'],{type:'text/csv;charset=utf-8'}));
@@ -2678,6 +2740,12 @@ function keywordWorkspace(uid){
   if(tab===4&&!q('pane4').dataset.ready){
    seasonalWorkspace(q('pane4'),{
     escape:esc,parseCsv:rules.csv,readSetting:k=>SET[k],
+    collectSeason:async month=>{
+     if(TRIAL||!uid)throw Error('로그인 후 네이버 연결을 설정하세요.');
+     const {data,error}=await sb.functions.invoke('season-trends',{body:{month}});
+     if(error||data?.error)throw Error('네이버 시즌 연동이 아직 설정되지 않았거나 조회 한도에 도달했어요.');
+     return data;
+    },
     writeSetting:async(k,v)=>{if(!uid&&!TRIAL)return false;if(!await saveSetting(k,v))return false;SET[k]=v;return true},
     isExisting:w=>records.has(norm(w)),
     issueCandidates:()=>[...records.values()].filter(r=>r.policy?.checked&&r.policy?.title&&r.policy?.agency&&r.policy?.url&&['0.5','1'].includes(r.policy?.status)&&rules.safeUrl(r.policy.url)).map(r=>({keyword:r.word,announce:r.policy.announce})),
