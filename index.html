@@ -72,6 +72,45 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .season-sync{padding:12px;border-radius:12px;background:#e7eef8;color:#243b53}.season-sync label{display:inline-flex;align-items:center;gap:7px}.season-sync input{width:auto}.season-sync p{font-size:13px;margin:5px}
 @media(max-width:600px){.season-card-grid{grid-template-columns:1fr}.season-graph svg{max-width:200px}.season-graph small{padding:7px}.season-panel .season-item{padding:12px}}
 
+
+/* Seasonal typography and contrast */
+.season-panel{color:#172b40}
+.season-panel h3,.season-panel h4{color:#172b40;font-weight:750}
+.season-panel h4{font-size:19px;margin:20px 0 10px}
+.season-panel .kw-muted,.season-panel p,.season-panel small{color:#42566b}
+.season-panel p{font-size:15px;line-height:1.55}
+.season-panel small{font-size:14px;line-height:1.5}
+.season-panel .season-banner strong{color:#fff;font-size:clamp(25px,3vw,36px);line-height:1.2}
+.season-panel .season-banner small,.season-panel .season-banner span{color:#fff}
+.season-panel .season-banner small{background:#00000030}
+.season-panel .season-line b{font-size:21px;color:#14283c;font-weight:750}
+.season-panel .season-item p,.season-panel .season-list-row small{color:#354b60}
+.season-panel .season-item,.season-panel .season-list-row{background:#fff;border-color:#d5dfeb}
+.season-panel .season-item,.season-panel .season-list-row{border-left-color:var(--season)}
+.season-panel .season-rank{font-size:15px;color:#fff!important}
+.season-panel .season-line>span:last-child:not(.season-rank){color:#21475f;background:#e2edf5}
+.season-panel button.kw-btn{color:#194a8a;font-weight:700}
+.season-panel button[aria-pressed=true]{background:var(--season);color:#fff}
+.season-panel .season-sync{background:#e7eef8;color:#243b53}
+.season-panel .season-sync p{color:#334b61}
+.season-panel .season-graph small{color:#42566b;background:#f3f6fa}
+.season-panel label,.season-panel summary{color:#273e53;font-weight:650}
+@media(max-width:600px){
+ .season-panel .season-line b{font-size:19px}
+ .season-panel p,.season-panel small{font-size:14px}
+ .season-panel h4{font-size:18px}
+ .season-panel .season-banner{padding:16px}
+}
+
+
+.season-panel button.kw-btn[aria-pressed=true]{color:#fff!important;background:var(--season)!important}
+.season-panel .season-banner small,.season-panel .season-banner span{color:#fff!important}
+.season-panel .season-banner small{background:#00000036!important}
+.season-panel .season-line b{color:#14283c!important}
+.season-panel .season-item small,.season-panel .season-list-row small{color:#354b60!important}
+.season-panel .season-graph small{color:#354b60!important}
+.season-panel .season-actions button{color:#194a8a!important}
+
 </style></head>
 <body>
 
