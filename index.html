@@ -613,6 +613,7 @@ header h1{letter-spacing:-.8px;font-size:21px}
 </style>
 <section id="tab-posts" hidden>
   <div class="toprow"><h2 id="postsTitle">글 성과</h2><div data-pbar></div></div>
+  <div id="weeklyReport"></div>
   <div id="postsNotes"></div>
   <div class="card">
     <div class="toprow" style="margin-bottom:8px"><h2 style="font-size:19px">효자 글 순위</h2>
@@ -1076,8 +1077,74 @@ let PF='all',PSORT='revenue';
 const chName=c=>blogRecord(c)?.name||(c==='wp'?(CH.find(x=>x.source==='ga4')?.name||'워드프레스'):(CH.find(x=>x.source===c)?.name||c.replace('naver:','')));
 const pct2=(a,b)=>b?(a/b*100).toFixed(1)+'%':'–';
 function postLink(r){const u=r.url||(r.channel.startsWith('naver:')&&/^\d+$/.test(r.post_key)?`https://blog.naver.com/${r.channel.slice(6)}/${r.post_key}`:'');return u&&/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title||r.post_key)}</a>`:esc(r.title||r.post_key)}
+// Weekly reports use the same dated metrics and post summaries as 글 성과.
+function initWeeklyReport(){
+ const host=$('weeklyReport');
+ const end=addDays(today,-((parse(today).getDay()+6)%7)-1);
+ const start=addDays(end,-6), previousEnd=addDays(start,-1), previousStart=addDays(start,-7);
+ const key='weekly-report:'+start;
+ let saved=SET[key]||{}, request=0;
+ host.innerHTML='<details class="card"><summary style="cursor:pointer;font-weight:700">주간 리포트</summary><p class="sub">'+start+' ~ '+end+' · 지난주</p><label>블로그 <select id="weeklyBlog"></select></label><div id="weeklyOutput" aria-live="polite"></div><details><summary>크리에이터 어드바이저 자료 입력</summary><p class="sub">선택한 블로그의 지난주 자료를 입력하세요. 유입검색어는 한 줄에 검색어와 비율(%)을 탭으로 구분하세요.</p><label>유입검색어<textarea id="weeklyTerms" placeholder="검색어 [탭] 비율"></textarea></label><label>주제별 인기유입검색어<textarea id="weeklyTrend"></textarea></label><label>성별·연령 분포<textarea id="weeklyAudience"></textarea></label><button class="btn pri" id="weeklySave">자료 저장</button></details><div class="minis"><button class="btn" id="weeklyCopy">보고서 복사</button><button class="btn pri" id="weeklyDeep">채팅창용 심층 분석 복사</button></div><p class="sub" id="weeklyStatus"></p></details>';
+ const blog=$('weeklyBlog'), output=$('weeklyOutput');
+ const channels=blogRecords();
+ blog.innerHTML=channels.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');
+ const fields=['weeklyTerms','weeklyTrend','weeklyAudience'];
+ const readFields=()=>{const data=saved[blog.value]||{};fields.forEach((id,i)=>$(id).value=data[fields[i]]||'')};
+ let reportText='';
+ const complete=(source,metric,days)=>days.every(d=>val(source,metric,d)!=null)?sum(source,metric,days):null;
+ const days=(a)=>Array.from({length:7},(_,i)=>addDays(a,i));
+ const number=n=>n==null?'미확인':num(n);
+ const change=(a,b)=>a==null||b==null||!b?'비교 미확인':((a/b-1)*100).toFixed(1)+'%';
+ async function draw(){
+  reportText='';
+  const seq=++request, channel=blog.value, current=days(start), prev=days(previousStart);
+  const blogInfo=blogRecords().find(b=>b.id===channel);
+  const source=CH.find(c=>c.source===channel||(channel==='wp'&&c.source==='ga4'))?.source;
+  const views=source?complete(source,'pageviews',current):null, old=source?complete(source,'pageviews',prev):null;
+  // AdPost revenue may cover several blogs. Never assign it to a single blog.
+  const revenue=complete('adpost','earnings',current), oldRevenue=complete('adpost','earnings',prev);
+  const rpm=views>0&&revenue!=null?revenue/views:null, oldRpm=old>0&&oldRevenue!=null?oldRevenue/old:null;
+  output.textContent='불러오는 중…';
+  const rows=(await getSummary(start,end)).filter(r=>r.channel===channel);
+  if(seq!==request)return;
+  const failed=failedReports.has(start+'~'+end);
+  const top=failed?[]:rows.filter(r=>r.views>0).sort((a,b)=>b.views-a.views).slice(0,5);
+  const data=saved[channel]||{};
+  const terms=(data.weeklyTerms||'').split(/\n/).filter(Boolean).map(s=>s.split('\t')[0].trim()).filter(Boolean);
+  const ideas=[];
+  const add=(word,reason)=>{if(word&&ideas.length<10&&!ideas.some(x=>x.word===word))ideas.push({word,reason})};
+  terms.forEach(w=>add(w,'실제 유입검색어에서 확장 검토'));
+  (data.weeklyTrend||'').split('\n').filter(Boolean).forEach(w=>add(w.trim(),'주제별 인기검색어에서 검토'));
+  top.forEach(r=>add(r.title,'조회수 상위 글의 후속 주제 검토'));
+  const summary=['조회수 '+number(views)+' · 전주 대비 '+change(views,old),'애드포스트 전체 수입 '+(revenue==null?'미확인':won(revenue))+' · 전주 대비 '+change(revenue,oldRevenue),'조회당 수입 '+(rpm==null?'미확인':rpm.toFixed(2)+'원')+' · 전주 대비 '+change(rpm,oldRpm)];
+  // Only calculate per-view income when the revenue scope matches the selected blog.
+  const singleNaver=blogRecords().filter(b=>b.platform==='naver'||b.id.startsWith('naver:')).length===1;
+  if(!singleNaver||!channel.startsWith('naver:'))summary[2]='조회당 수입 미확인 · 블로그별 수입 확인 필요';
+  const rankings=top.map((r,i)=>(i+1)+'. '+r.title+' · '+number(r.views)+'회 · 후속 주제 검토 후보');
+  const audience=data.weeklyAudience||'미확인';
+  const suggestions=ideas.map(x=>x.word+' / '+x.word+' 신청·확인 방법 / '+x.reason);
+  reportText=[(blogInfo?.name||channel)+' 주간 리포트 '+start+' ~ '+end,'1. 주간 요약',...summary,'2. 조회수 TOP 5',...(rankings.length?rankings:['미확인']),'3. 독자 분석',audience,'유입검색어 '+(data.weeklyTerms||'미확인'),'주제별 인기유입검색어 '+(data.weeklyTrend||'미확인'),'4. 이번 주 글감',...(suggestions.length?suggestions:['미확인'])].join('\n');
+  output.innerHTML='<h3>1. 한 주 요약</h3>'+summary.map(s=>'<p>'+esc(s)+'</p>').join('')+'<p class="sub">애드포스트는 전체 계정 수입 기준입니다.</p><h3>2. 조회수 TOP 5</h3>'+(rankings.length?rankings.map(s=>'<p>'+esc(s)+'</p>').join(''):'<p>미확인</p>')+'<h3>3. 독자 분석</h3><p>'+esc(audience)+'</p><p>유입검색어 '+esc(terms.join(', ')||'미확인')+'</p><h3>4. 이번 주 글감</h3>'+(suggestions.length?suggestions.map(s=>'<p>'+esc(s)+'</p>').join(''):'<p>자료가 부족해요.</p>')+'<p class="sub">글감은 검토 후보입니다. 제목과 성공 요인은 직접 확인해 주세요.</p>';
+ }
+ blog.onchange=()=>{readFields();draw()};
+ $('weeklySave').onclick=async()=>{
+  const updated={...saved,[blog.value]:Object.fromEntries(fields.map(id=>[id,$(id).value.trim()]))};
+  if(await saveSetting(key,updated)){saved=updated;SET[key]=updated;$('weeklyStatus').textContent='자료를 저장했어요.';draw()}
+ };
+ $('weeklyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(reportText);$('weeklyStatus').textContent='복사했어요.'}catch{$('weeklyStatus').textContent='복사 권한을 확인해 주세요.'}};
+ $('weeklyDeep').onclick=async()=>{
+  if(!reportText){$('weeklyStatus').textContent='리포트를 먼저 불러와 주세요.';return}
+  const prompt='아래 주간 블로그 리포트를 바탕으로 이번 주 글감 10개를 심층 분석해 주세요. 실제 확인된 수치와 추정을 구분하고, 검색 의도·기존 글 중복·시의성·공식 자료 확인 필요성을 검토해 주세요. 각 글감에 키워드, 제목 예시, 선정 이유, 우선순위를 적어 주세요. 자료가 부족하면 미확인으로 표시하고 억지로 10개를 채우지 마세요. 정책 관련 사실은 공식 출처로 검증해 주세요.\n\n'+reportText;
+  try{await navigator.clipboard.writeText(prompt);$('weeklyStatus').textContent='채팅창에 붙여넣을 내용을 복사했어요.'}
+  catch{const box=document.createElement('textarea');box.value=prompt;box.readOnly=true;output.after(box);box.select();$('weeklyStatus').textContent='선택된 내용을 직접 복사하세요.'}
+ };
+ readFields();
+ host.querySelector('details').addEventListener('toggle',e=>{if(e.target.open)draw()});
+}
+
 let postRequest=0;
 async function renderPosts(){
+  if(!$('weeklyReport').dataset.ready){initWeeklyReport();$('weeklyReport').dataset.ready='1'}
   const request=++postRequest;
   $('postRate').textContent=fxText();
   const days=range(),a=days[0],b=days[days.length-1];$('postsTitle').textContent=`글 성과 · ${rangeLabel(days)}`;
