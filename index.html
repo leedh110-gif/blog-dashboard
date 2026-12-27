@@ -123,8 +123,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .season-panel .season-list-row button{padding:6px;min-height:36px}
 .season-panel .season-list-row .season-graph{grid-column:1/-1}
 @media(max-width:780px){.season-panel .season-list-row{grid-template-columns:1fr;gap:4px}.season-panel #seasonResults{padding:8px}.season-panel .season-card-grid{grid-template-columns:1fr}.season-panel .season-list-row button{min-height:42px}}
-.season-history{max-height:180px;overflow:auto;text-align:left;line-height:1.8;font-size:14px;color:#243b53;grid-column:1/-1}#tab-operations .op-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#tab-operations select{width:100%;min-width:0;display:block;margin-top:6px}
+.season-history{max-height:180px;overflow:auto;text-align:left;line-height:1.8;font-size:14px;color:#243b53;grid-column:1/-1}#tab-operations .op-post{border-top:1px solid var(--line);padding:14px 0}
+#tab-operations .op-value{display:grid;grid-template-columns:42px minmax(0,1fr) 85px;align-items:center;gap:8px;font-size:14px;margin:6px 0}
+#tab-operations .op-track{background:#eef3fb;border-radius:6px;overflow:hidden}
+#tab-operations .op-track i{display:block;height:9px;background:#2468ed;border-radius:6px}
+#tab-operations .op-value strong{text-align:right}
+#tab-operations summary{font-weight:700;color:#215ed3;cursor:pointer}
+#tab-operations .op-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#tab-operations input[type=date],#tab-operations select{width:100%;min-width:0;display:block;margin-top:6px}
 #tab-operations .op-actions{display:flex;gap:8px;flex-wrap:wrap}
 #tab-operations .card{border:1px solid var(--line);overflow-wrap:anywhere}
 #tab-operations p{line-height:1.6}
@@ -3136,7 +3142,72 @@ function keywordWorkspace(uid){
 
 // <!-- /KW31 -->
 let kwOpen=null,kwUser=null;
-function operationPeriod(choice, date){
+function operationGrowth(posts,rows,cutoff){
+ const byPost=new Map();
+ for(const row of rows){
+  const id=row.channel+'|'+row.post_key;
+  if(!byPost.has(id))byPost.set(id,new Map());
+  if(row.views!=null&&Number.isFinite(Number(row.views)))byPost.get(id).set(row.day,Number(row.views));
+ }
+ return posts.map(post=>{
+  const day=new Date(post.published_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+  const values=byPost.get(post.channel+'|'+post.post_key);
+  const windows=[1,3,7,14,30].map(n=>{
+   if(addDays(day,n-1)>cutoff)return {text:'집계 대기'};
+   const dates=Array.from({length:n},(_,i)=>addDays(day,i));
+   const missing=dates.filter(d=>!values?.has(d));
+   if(missing.length)return {text:'자료 부족',missing};
+   const views=dates.reduce((sum,d)=>sum+values.get(d),0);
+   return {text:String(views),views};
+  });
+  return {post,day,windows};
+ });
+}
+let growthCache;
+async function operationDaily(start,end){
+ if(TRIAL)return PSD.filter(r=>r.day>=start&&r.day<=end);
+ if(growthCache?.start===start&&growthCache.end===end&&growthCache.owner===kwUser&&Date.now()-growthCache.at<300000)return growthCache.task;
+ const task=readRows(()=>sb.from('post_stats').select('channel,post_key,day,views').gte('day',start).lte('day',end).order('day').order('channel').order('post_key'));
+ growthCache={start,end,owner:kwUser,at:Date.now(),task};
+ try{return await task}catch(error){if(growthCache?.task===task)growthCache=null;throw error}
+}
+function operationSeason(date,monthly){
+ const engine=seasonalEngine(),limit=monthly?90:30;
+ const selected=new Map();
+ const allowed=/지원|정책|복지|연금|보험|의료비|검진|세금|연말정산|환급|자동차세|재산세|장려금|일자리|채용|고용|실업|주거|전세|주택|금융|장학금|양육수당|에너지바우처|소상공인/;
+ const excluded=/축제|여행|쇼핑|패션|방송|스포츠|연예/;
+ const entries=Object.keys(SET).filter(k=>k.startsWith('season-part:')).sort().reverse().map(k=>SET[k]);
+ if(Array.isArray(SET['seasonal-series-v2']))entries.push(...SET['seasonal-series-v2']);
+ for(const r of entries){
+  if(!r?.keyword||!allowed.test(r.keyword)||excluded.test(r.keyword)||r.source!=='네이버 데이터랩'||!Array.isArray(r.points)||!r.points.length)continue;
+  const word=r.keyword.replace(/\s/g,'');
+  if(selected.has(word))continue;
+  const points=r.points.map(p=>Array.isArray(p)?{period:p[0],value:p[1]}:p).filter(p=>p?.period<=date&&Number.isFinite(p.value));
+  if(!points.length)continue;
+  const matches=[];
+  for(let offset=0;offset<=5;offset++){
+   const month=(Number(date.slice(5,7))-1+offset)%12+1;
+   const result=engine.analyze({...r,points},month,date);
+   if(!result.valid||Number(result.peakDate.slice(5,7))!==month)continue;
+   for(const [name,weeks] of [['네이버',3],['워드프레스',6]]){
+    const day=engine.plan(result,weeks),days=engine.diff(day,date);
+    if(days>=0&&days<=limit)matches.push([r.keyword,name,day,days,result.peakDate,result.lift.toFixed(1)+'배',result.repeated+'/'+result.years+'년']);
+   }
+  }
+  if(matches.length)selected.set(word,matches);
+ }
+ return [...selected.values()].flat().sort((a,b)=>a[3]-b[3]);
+}
+
+function operationPeriod(choice,date,from,to){
+ if(choice==='custom'){
+  const empty={current:[],prior:[]};
+  if(!seasonalEngine().safeDate(from)||!seasonalEngine().safeDate(to)||from>to||to>=date)return empty;
+  const length=seasonalEngine().diff(to,from)+1;
+  if(length>366)return empty;
+  const current=Array.from({length},(_,i)=>addDays(from,i));
+  return {start:from,end:to,current,prior:current.map(d=>addDays(d,-length)),monthly:false,custom:true};
+ }
  const week=addDays(date,-((parse(date).getDay()+6)%7));
  const monthly=choice.startsWith('m');
  const first=date.slice(0,8)+'01';
@@ -3154,24 +3225,52 @@ function operationReport(){
  const panel=$('tab-operations');
  if(panel.dataset.ready)return;
  panel.dataset.ready='1';
- panel.innerHTML='<div class="card"><h2>운영 리포트</h2><p>기간과 블로그를 선택해 분석 자료를 내려받으세요.</p><div class="op-controls"><label>기간<select id="op-period"><option value="w1">지난주</option><option value="w2">지지난주</option><option value="w0">이번 주</option><option value="m1">지난달</option><option value="m0">이번 달</option></select></label><label>블로그<select id="op-blog"></select></label></div><p id="op-range"></p><div class="op-actions"><button class="btn pri" data-export="md">MD 다운로드 ↓</button><button class="btn" data-export="csv">CSV 다운로드</button><button class="btn" data-export="copy">전체 복사</button></div><p id="op-status" role="status"></p></div><div class="card"><h3>AI에 함께 첨부할 자료</h3><p>네이버 블로그별로 같은 기간의 크리에이터 어드바이저 화면을 준비하세요.</p><ol><li>게시글 조회수 순위</li><li>성별·연령별 조회수</li><li>게시글 유입검색어</li><li>주제별 인기유입검색어</li></ol><p>블로그 이름과 기간이 보이도록 캡처하면 비교하기 쉬워요.</p></div>';
+ panel.innerHTML='<div class="card"><h2>운영 리포트</h2><p>기간과 블로그를 선택해 분석 자료를 내려받으세요.</p><div class="op-controls"><label>기간<select id="op-period"><option value="w1">지난주</option><option value="w2">지지난주</option><option value="w0">이번 주</option><option value="m1">지난달</option><option value="m0">이번 달</option><option value="custom">직접 지정</option></select></label><label>블로그<select id="op-blog"></select></label></div><div id="op-custom" hidden><div class="op-controls"><label>시작일<input type="date" id="op-from"></label><label>종료일<input type="date" id="op-to"></label></div></div><p id="op-range"></p><div class="op-actions"><button class="btn pri" data-export="md">MD 다운로드 ↓</button><button class="btn" data-export="csv">CSV 다운로드</button><button class="btn" data-export="copy">전체 복사</button></div><p id="op-status" role="status"></p><details id="op-growth"><summary>발행 경과일별 조회수</summary><p>선택 기간에 발행한 글을 비교합니다. 발행일이 1일차입니다.</p><label>비교 기준<select id="op-days"><option>1일</option><option>3일</option><option selected>7일</option><option>14일</option><option>30일</option></select></label><div id="op-growth-results" aria-live="polite"></div></details></div><div class="card"><h3>AI에 함께 첨부할 자료</h3><p>네이버 블로그별로 같은 기간의 크리에이터 어드바이저 화면을 준비하세요.</p><ol><li>게시글 조회수 순위</li><li>성별·연령별 조회수</li><li>게시글 유입검색어</li><li>주제별 인기유입검색어</li></ol><p>블로그 이름과 기간이 보이도록 캡처하면 비교하기 쉬워요.</p></div>';
  const period=$('op-period'),blog=$('op-blog'),status=$('op-status');
  const blogs=blogRecords();
  blog.add(new Option('전체 블로그','all'));
  for(const b of blogs)blog.add(new Option(b.name,b.id));
- const dates=()=>operationPeriod(period.value,new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}));
+ const localDay=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+ const from=$('op-from'),to=$('op-to');
+ from.max=to.max=to.value=addDays(localDay(),-1);
+ from.value=addDays(to.value,-6);
+ const dates=()=>operationPeriod(period.value,localDay(),from.value,to.value);
  const describe=()=>{
   const p=dates();
-  $('op-range').textContent=p.current.length?p.start+' ~ '+p.end+(p.partial?' · 중간 집계':'')+' / 비교 '+p.prior[0]+' ~ '+p.prior.at(-1):'완료된 날짜가 없어요. 지난 기간을 선택하세요.';
+  $('op-custom').hidden=period.value!=='custom';
+  $('op-range').textContent=p.current.length?p.start+' ~ '+p.end+(p.partial?' · 중간 집계':'')+' / 비교 '+p.prior[0]+' ~ '+p.prior.at(-1):period.value==='custom'?'어제까지의 날짜를 최대 366일로 선택하세요.':'완료된 날짜가 없어요. 지난 기간을 선택하세요.';
   status.textContent='';
   panel.querySelectorAll('[data-export]').forEach(b=>b.disabled=!p.current.length);
  };
- period.onchange=blog.onchange=describe;
+ const growth=$('op-growth'),result=$('op-growth-results'),daySelect=$('op-days');
+ let requestNumber=0;
+ async function showGrowth(){
+  const ticket=++requestNumber;
+  const p=dates();
+  if(!growth.open||!p.current.length){result.textContent='';return}
+  result.textContent='일별 조회수를 확인하고 있어요.';
+  const cutoff=addDays(localDay(),-1);
+  const posts=POSTS.filter(r=>r.published_at&&(blog.value==='all'||r.channel===blog.value)&&p.current.includes(new Date(r.published_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})));
+  if(!posts.length){result.textContent='선택한 기간에 발행 기록이 없어요.';return}
+  try{
+   const rows=await operationDaily(p.start,addDays(p.end,29)<cutoff?addDays(p.end,29):cutoff);
+   if(ticket!==requestNumber)return;
+   const index=daySelect.selectedIndex;
+   const items=operationGrowth(posts,rows,cutoff).sort((a,b)=>(b.windows[index].views??-1)-(a.windows[index].views??-1));
+   const available=items.filter(g=>g.windows[index].views!=null).length;
+   result.innerHTML='<p>'+daySelect.value+' 비교 가능 '+available+'편 / '+items.length+'편</p>'+items.map(g=>{
+    const max=Math.max(1,...g.windows.map(w=>w.views||0));
+    return '<article class="op-post"><b>'+esc(g.post.title||'제목 미확인')+'</b><p>'+esc(chName(g.post.channel))+' · '+g.day+'</p>'+g.windows.map((w,i)=>'<div class="op-value"><span>'+[1,3,7,14,30][i]+'일</span><span class="op-track">'+(w.views!=null?'<i style="width:'+(100*w.views/max)+'%"></i>':'')+'</span><strong>'+w.text+(w.views!=null?'회':'')+'</strong></div>').join('')+(g.windows[index].missing?'<small>누락 '+g.windows[index].missing.join(', ')+'</small>':'')+'</article>';
+   }).join('');
+  }catch{if(ticket===requestNumber)result.textContent='일별 자료를 불러오지 못했어요.'}
+ }
+ growth.ontoggle=daySelect.onchange=showGrowth;
+ period.onchange=blog.onchange=from.onchange=to.onchange=()=>{describe();showGrowth()};
  describe();
  panel.querySelectorAll('[data-export]').forEach(button=>button.onclick=async()=>{
   const p=dates(), selected=blogs.filter(b=>blog.value==='all'||b.id===blog.value);
   if(!p.current.length)return describe();
-  const inputs=panel.querySelectorAll('button,select');
+  const inputs=panel.querySelectorAll('button,select,input');
   inputs.forEach(x=>x.disabled=true);
   status.textContent='기간별 자료를 모으고 있어요.';
   try{
@@ -3195,7 +3294,7 @@ function operationReport(){
 }
 async function buildOperationReport(p,blogs,all){
  const {current,prior,monthly,start,end}=p;
- const kind=monthly?'월간':'주간',scope=all?'전체 블로그':blogs[0].name;
+ const kind=p.custom?'기간':monthly?'월간':'주간',scope=all?'전체 블로그':blogs[0].name;
  const wp=blogs.some(b=>b.id==='wp');
  const [posts,previous,terms]=await Promise.all([getSummary(start,end),getSummary(prior[0],prior.at(-1)),wp?getTerms(start,end):[]]);
  const missing='미수집';
@@ -3283,6 +3382,19 @@ async function buildOperationReport(p,blogs,all){
  md.push('## 자료 해석과 누락','','- 전체 조회수는 수집된 모든 블로그의 기록 합계입니다. 블로그·일은 블로그별 수집 일수의 합입니다.','- 네이버 블로그 조회수와 워드프레스 GA4 페이지뷰는 집계 방식이 다릅니다. 네이버 글별 조회수는 실험 수집 자료이며 글별 수익은 미수집입니다.','- 게시글 통계는 기록된 날짜의 합계입니다. 발행 목록과 일치한 글만 순위에 포함합니다. 검색 통계는 지연될 수 있습니다.','- 수익은 계정 단위입니다. 블로그별 수익 배분은 확인 불가입니다.','- 크리에이터 어드바이저의 채널 조회수, 성별·연령별 조회수, 유입검색어와 주제별 인기 검색어는 각각 별도 집계입니다. 같은 수치를 중복 합산하지 마세요.');
  if(failedReports.has(start+'~'+end)||failedReports.has(prior[0]+'~'+prior.at(-1)))md.push('- 게시글 통계 조회 실패 · 일부 기간 누락');
  if(wp&&failedReports.has('t'+start+'~'+end))md.push('- 검색어 조회 실패');
+ const recent=published.filter(r=>inPeriod(r,current));
+ const cutoff=addDays(generated.slice(0,10),-1);
+ if(recent.length){
+  try{
+   const rows=await operationDaily(start,addDays(end,29)<cutoff?addDays(end,29):cutoff);
+   const growth=operationGrowth(recent,rows,cutoff);
+   table('발행 경과일별 누적 조회수',['블로그','제목','발행일','1일','3일','7일','14일','30일','누락 날짜'],growth.map(g=>[chName(g.post.channel),g.post.title,g.day,...g.windows.map(w=>w.text),[...new Set(g.windows.flatMap(w=>w.missing||[]))].join(', ')||'없음']));
+   md.push('- 발행일을 1일차로 계산합니다. 기간 종료 후 기록도 생성일 전날까지 반영합니다.','- 7일 비교 가능 '+growth.filter(g=>g.windows[2].views!=null).length+'편 / '+growth.length+'편','');
+  }catch{md.push('## 발행 경과일별 성과','','일별 자료 조회 실패','')}
+ }
+ const seasonal=operationSeason(generated.slice(0,10),monthly).filter(r=>all||r[1]===(blogs[0].platform==='wp'?'워드프레스':'네이버'));
+ table('시즌 키워드 · 향후 '+(monthly?90:30)+'일',['키워드','플랫폼','예상 발행일','남은 일수','예상 최고점','평소 대비','반복'],seasonal);
+ md.push('- 네이버 데이터랩 상대 관심도 기준입니다. 발행일은 과거 추이 기반 예상이며 공식 일정은 별도 확인이 필요합니다.','');
  const name='블로그'+kind+'리포트_'+(monthly?start.slice(0,7):start+'_'+end)+(all?'':'_'+scope.replace(/[\\/:*?"<>|]/g,'_'));
  return {name,md:md.join('\n')+'\n',csv:csv.map(r=>r.map(csvCell).join(',')).join('\r\n')};
 }
