@@ -3175,7 +3175,7 @@ function operationSeason(date,monthly){
  const engine=seasonalEngine(),limit=monthly?90:30;
  const selected=new Map();
  const allowed=/지원|정책|복지|연금|보험|의료비|검진|세금|연말정산|환급|자동차세|재산세|장려금|일자리|채용|고용|실업|주거|전세|주택|금융|장학금|양육수당|에너지바우처|소상공인/;
- const excluded=/축제|여행|쇼핑|패션|방송|스포츠|연예/;
+ const excluded=/축제|여행|쇼핑|패션|방송|스포츠|연예|자동차\s*보험/;
  const entries=Object.keys(SET).filter(k=>k.startsWith('season-part:')).sort().reverse().map(k=>SET[k]);
  if(Array.isArray(SET['seasonal-series-v2']))entries.push(...SET['seasonal-series-v2']);
  for(const r of entries){
@@ -3189,12 +3189,16 @@ function operationSeason(date,monthly){
    const month=(Number(date.slice(5,7))-1+offset)%12+1;
    const result=engine.analyze({...r,points},month,date);
    if(!result.valid||Number(result.peakDate.slice(5,7))!==month)continue;
+   if(!result.event&&result.curve[month-1]!==Math.max(...result.curve))continue;
    for(const [name,weeks] of [['네이버',3],['워드프레스',6]]){
     const day=engine.plan(result,weeks),days=engine.diff(day,date);
     if(days>=0&&days<=limit)matches.push([r.keyword,name,day,days,result.peakDate,result.lift.toFixed(1)+'배',result.repeated+'/'+result.years+'년']);
    }
   }
-  if(matches.length)selected.set(word,matches);
+  if(matches.length){
+   const best=matches.reduce((a,b)=>parseFloat(b[5])>parseFloat(a[5])?b:a);
+   selected.set(word,matches.filter(row=>row[4]===best[4]));
+  }
  }
  return [...selected.values()].flat().sort((a,b)=>a[3]-b[3]);
 }
