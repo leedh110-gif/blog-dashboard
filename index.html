@@ -3308,7 +3308,7 @@ async function buildOperationReport(p,blogs,all){
  const md=[],csv=[];
  function table(title,header,rows){
   md.push('## '+title,'');
-  if(!rows.length){md.push('확인된 자료 없음','');return}
+  if(!rows.length){md.push('확인된 자료 없음','');csv.push([title,'확인된 자료 없음']);return}
   const line=r=>'| '+r.map(mdCell).join(' | ')+' |';
   md.push(line(header),line(header.map(()=>'---')),...rows.map(line),'');
   csv.push([title,...header],...rows.map(row=>[title,...row]));
@@ -3394,7 +3394,7 @@ async function buildOperationReport(p,blogs,all){
    const growth=operationGrowth(recent,rows,cutoff);
    table('발행 경과일별 누적 조회수',['블로그','제목','발행일','1일','3일','7일','14일','30일','누락 날짜'],growth.map(g=>[chName(g.post.channel),g.post.title,g.day,...g.windows.map(w=>w.text),[...new Set(g.windows.flatMap(w=>w.missing||[]))].join(', ')||'없음']));
    md.push('- 발행일을 1일차로 계산합니다. 기간 종료 후 기록도 생성일 전날까지 반영합니다.','- 7일 비교 가능 '+growth.filter(g=>g.windows[2].views!=null).length+'편 / '+growth.length+'편','');
-  }catch{md.push('## 발행 경과일별 성과','','일별 자료 조회 실패','')}
+  }catch{md.push('## 발행 경과일별 성과','','일별 자료 조회 실패','');csv.push(['발행 경과일별 성과','일별 자료 조회 실패'])}
  }
  const seasonal=operationSeason(generated.slice(0,10),monthly).filter(r=>all||r[1]===(blogs[0].platform==='wp'?'워드프레스':'네이버'));
  table('시즌 키워드 · 향후 '+(monthly?90:30)+'일',['키워드','플랫폼','예상 발행일','남은 일수','예상 최고점','평소 대비','반복'],seasonal);
