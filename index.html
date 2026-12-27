@@ -123,7 +123,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--acc);outline:none}
 .season-panel .season-list-row button{padding:6px;min-height:36px}
 .season-panel .season-list-row .season-graph{grid-column:1/-1}
 @media(max-width:780px){.season-panel .season-list-row{grid-template-columns:1fr;gap:4px}.season-panel #seasonResults{padding:8px}.season-panel .season-card-grid{grid-template-columns:1fr}.season-panel .season-list-row button{min-height:42px}}
-.season-history{max-height:180px;overflow:auto;text-align:left;line-height:1.8;font-size:14px;color:#243b53;grid-column:1/-1}</style></head>
+.season-history{max-height:180px;overflow:auto;text-align:left;line-height:1.8;font-size:14px;color:#243b53;grid-column:1/-1}#tab-operations .op-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#tab-operations select{width:100%;min-width:0;display:block;margin-top:6px}
+#tab-operations .op-actions{display:flex;gap:8px;flex-wrap:wrap}
+#tab-operations .card{border:1px solid var(--line);overflow-wrap:anywhere}
+#tab-operations p{line-height:1.6}
+#tab-operations ol{padding-left:24px;line-height:1.9}
+@media(max-width:450px){#tab-operations .op-actions .pri{width:100%}#tab-operations .op-actions .btn:not(.pri){flex:1}#tab-operations .card{padding:15px}}
+</style></head>
 <body>
 
 <style>
@@ -173,7 +180,7 @@ main{max-width:1240px;margin:auto;padding:20px}
     <button data-tab="home" aria-current="page">대시보드</button><button data-tab="money">수익</button>
     <button data-tab="keywords">키워드</button><button data-tab="posts">글 성과</button>
     <button data-tab="cal">발행 달력</button>
-    <button data-tab="health">계정 관리</button>
+    <button data-tab="health">계정 관리</button><button data-tab="operations">운영 리포트</button>
     <button data-tab="ideas">아이디어 창고</button>
     <a href="editor.html">글 편집기 ↗</a>
   </nav>
@@ -190,7 +197,7 @@ main{max-width:1240px;margin:auto;padding:20px}
 </nav>
 <dialog id="moreSheet" aria-labelledby="moreTitle">
  <div class="sheetTitle"><strong id="moreTitle">더보기</strong><button id="closeMore" data-icon="close" aria-label="닫기"></button></div>
- <button data-tab="cal" data-icon="cal">발행 달력</button><button data-tab="ideas" data-icon="ideas">아이디어 창고</button><button data-tab="health" data-icon="account">계정 관리</button>
+ <button data-tab="operations" data-icon="posts">운영 리포트</button><button data-tab="cal" data-icon="cal">발행 달력</button><button data-tab="ideas" data-icon="ideas">아이디어 창고</button><button data-tab="health" data-icon="account">계정 관리</button>
  <a href="editor.html" data-icon="edit">글 편집기 ↗</a>
  <div class="userRow" hidden id="mobileUser"><span id="mobileEmail" class="mute"></span><button class="btn" id="mobileLogout">로그아웃</button></div>
 </dialog>
@@ -318,7 +325,7 @@ main{max-width:1240px;margin:auto;padding:20px}
 
 </style>
 <!-- /KWCSS -->
-<section id="tab-keywords" hidden></section>
+<section id="tab-operations" hidden></section><section id="tab-keywords" hidden></section>
 <section id="login" hidden>
   <h2>로그인</h2>
   <p class="mute" style="margin:0;font-size:15px">Supabase 에 만들어 둔 내 계정으로 들어가요.</p>
@@ -822,7 +829,7 @@ let sb=null,M={},H={},IDEAS=[],SET={},CH=[],POSTS=[],PSD=[],TSD=[],LED=[],LEDM={
 const COLORS=['var(--c2)','var(--c5)','var(--c4)','var(--c3)','var(--c1)'];
 
 /* ---------- 데이터 ---------- */
-function put(rows){M={};for(const r of rows){((M[r.source]??={})[r.metric]??={})[r.day]=Number(r.value)}}
+function put(rows){M={};for(const r of rows){if(r.value==null)continue;((M[r.source]??={})[r.metric]??={})[r.day]=Number(r.value)}}
 const val=(src,met,day)=>M[src]?.[met]?.[day];
 const sum=(src,met,days)=>days.reduce((a,d)=>a+(val(src,met,d)||0),0);
 function channels(){
@@ -915,8 +922,8 @@ function report(key,load){
 function getSummary(a,b){return report(a+'~'+b,()=>readSummary(a,b))}
 function getTerms(a,b){return report('t'+a+'~'+b,()=>readTerms(a,b))}
 async function readSummary(a,b){const k=a+'~'+b;if(SUMC[k])return SUMC[k];
-  if(TRIAL)return SUMC[k]=summarize(PSD,a,b);
-  const {data,error}=await sb.rpc('post_summary',{p_start:a,p_end:b}).abortSignal(readTimeout());if(error){failedReports.add(k);return []}return SUMC[k]=data.map(r=>({...r,views:+r.views||0,ad_clicks:r.ad_clicks==null?null:+r.ad_clicks,revenue:r.revenue==null?null:+r.revenue,sc_clicks:+r.sc_clicks||0,impressions:+r.impressions||0,position:r.position==null?null:+r.position}))}
+  if(TRIAL)return SUMC[k]=summarize(PSD,a,b).map(r=>({...r,rawViews:r.views,rawClicks:r.sc_clicks,rawImpressions:r.impressions}));
+  const {data,error}=await sb.rpc('post_summary',{p_start:a,p_end:b}).abortSignal(readTimeout());if(error){failedReports.add(k);return []}return SUMC[k]=data.map(r=>({...r,rawViews:r.views==null?null:+r.views,rawClicks:r.sc_clicks==null?null:+r.sc_clicks,rawImpressions:r.impressions==null?null:+r.impressions,views:+r.views||0,ad_clicks:r.ad_clicks==null?null:+r.ad_clicks,revenue:r.revenue==null?null:+r.revenue,sc_clicks:+r.sc_clicks||0,impressions:+r.impressions||0,position:r.position==null?null:+r.position}))}
 async function readTerms(a,b){const k='t'+a+'~'+b;if(SUMC[k])return SUMC[k];
   if(TRIAL){const m={};for(const r of TSD){if(r.day<a||r.day>b)continue;const o=m[r.query]??={query:r.query,clicks:0,impressions:0,_p:0};o.clicks+=r.clicks;o.impressions+=r.impressions;o._p+=r.position*r.impressions}return SUMC[k]=Object.values(m).map(o=>({...o,position:o.impressions?o._p/o.impressions:null}))}
   const {data,error}=await sb.rpc('term_summary',{p_start:a,p_end:b,p_limit:500}).abortSignal(readTimeout());if(error){failedReports.add(k);return []}return SUMC[k]=data.map(r=>({query:r.query,clicks:+r.clicks||0,impressions:+r.impressions||0,position:r.position==null?null:+r.position}))}
@@ -1464,14 +1471,14 @@ $('board').addEventListener('drop',async e=>{
 
 /* ---------- 탭 · 시작 ---------- */
 let TAB='money';
-const TABS=['home','money','posts','cal','health','ideas','keywords'];
+const TABS=['operations','home','money','posts','cal','health','ideas','keywords'];
 
 const icons={keywords:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM15 15l6 6M7 10h6M10 7v6',crown:'M3 6l5 5 4-7 4 7 5-5-2 12H5zM6 21h12',home:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',wallet:'M4 4h14v4M4 4a2 2 0 0 0 0 4h17v13H4q-2 0-2-2V6M21 12h-6v5h6M17 14.5h.2',bar:'M3 3v18h18M8 16v-5m5 5V5m5 11V8',cal:'M3 5h18v16H3zM7 3v5m10-5v5M3 11h18M8 16h2m4 0h2',user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0',bulb:'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9ZM10 21h4',edit:'M13 4H3v17h17V11M18 2l4 4-11 11H7v-4Z',menu:'M3 6h18M3 12h18M3 18h18',down:'M7 10l5 5 5-5',more:'M4 12h1m6 0h1m6 0h1',card:'M2 5h20v14H2zM2 10h20M6 15h4',trend:'M2 18l7-7 4 4 8-10M14 5h7v7',people:'M14 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM2 21a8 7 0 0 1 16 0M18 5q6 4 0 7m1 3q3 1 3 6'}
 const icon=k=>'<svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'
 
 
 let ledgerOK=TRIAL,postsOK=TRIAL;
-document.querySelectorAll('#nav button,#nav a').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',icon(['home','wallet','keywords','bar','cal','user','bulb','edit'][i])));
+document.querySelectorAll('#nav button,#nav a').forEach((el,i)=>el.insertAdjacentHTML('afterbegin',icon(['home','wallet','keywords','bar','cal','user','bar','bulb','edit'][i])));
 const hasAd=d=>['adsense','adpost'].some(k=>val(k,'earnings',d)!=null);
 const pvCount=d=>CH.filter(c=>val(c.source,'pageviews',d)!=null).length;
 const studioVals=d=>[hasAd(d)?rev(d):null,ledgerOK?lout(d):null,ledgerOK&&(hasAd(d)||LEDM[d])?net(d):null,pvCount(d)?visit(d):null];
@@ -3129,13 +3136,162 @@ function keywordWorkspace(uid){
 
 // <!-- /KW31 -->
 let kwOpen=null,kwUser=null;
+function operationPeriod(choice, date){
+ const week=addDays(date,-((parse(date).getDay()+6)%7));
+ const monthly=choice.startsWith('m');
+ const first=date.slice(0,8)+'01';
+ const lastMonth=addDays(first,-1).slice(0,8)+'01';
+ const start=monthly?(choice==='m0'?first:lastMonth):addDays(week,-7*Number(choice.slice(1)));
+ const partial=choice.endsWith('0');
+ const end=partial?addDays(date,-1):monthly?addDays(first,-1):addDays(start,6);
+ const previous=monthly?addDays(start,-1).slice(0,8)+'01':addDays(start,-7);
+ const days=(a,b)=>{const list=[];for(let d=a;d<=b;d=addDays(d,1))list.push(d);return list};
+ const current=days(start,end);
+ const prior=days(previous,addDays(start,-1));
+ return {start,end,partial,monthly,current,prior:partial?prior.slice(0,current.length):prior};
+}
+function operationReport(){
+ const panel=$('tab-operations');
+ if(panel.dataset.ready)return;
+ panel.dataset.ready='1';
+ panel.innerHTML='<div class="card"><h2>운영 리포트</h2><p>기간과 블로그를 선택해 분석 자료를 내려받으세요.</p><div class="op-controls"><label>기간<select id="op-period"><option value="w1">지난주</option><option value="w2">지지난주</option><option value="w0">이번 주</option><option value="m1">지난달</option><option value="m0">이번 달</option></select></label><label>블로그<select id="op-blog"></select></label></div><p id="op-range"></p><div class="op-actions"><button class="btn pri" data-export="md">MD 다운로드 ↓</button><button class="btn" data-export="csv">CSV 다운로드</button><button class="btn" data-export="copy">전체 복사</button></div><p id="op-status" role="status"></p></div><div class="card"><h3>AI에 함께 첨부할 자료</h3><p>네이버 블로그별로 같은 기간의 크리에이터 어드바이저 화면을 준비하세요.</p><ol><li>게시글 조회수 순위</li><li>성별·연령별 조회수</li><li>게시글 유입검색어</li><li>주제별 인기유입검색어</li></ol><p>블로그 이름과 기간이 보이도록 캡처하면 비교하기 쉬워요.</p></div>';
+ const period=$('op-period'),blog=$('op-blog'),status=$('op-status');
+ const blogs=blogRecords();
+ blog.add(new Option('전체 블로그','all'));
+ for(const b of blogs)blog.add(new Option(b.name,b.id));
+ const dates=()=>operationPeriod(period.value,new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}));
+ const describe=()=>{
+  const p=dates();
+  $('op-range').textContent=p.current.length?p.start+' ~ '+p.end+(p.partial?' · 중간 집계':'')+' / 비교 '+p.prior[0]+' ~ '+p.prior.at(-1):'완료된 날짜가 없어요. 지난 기간을 선택하세요.';
+  status.textContent='';
+  panel.querySelectorAll('[data-export]').forEach(b=>b.disabled=!p.current.length);
+ };
+ period.onchange=blog.onchange=describe;
+ describe();
+ panel.querySelectorAll('[data-export]').forEach(button=>button.onclick=async()=>{
+  const p=dates(), selected=blogs.filter(b=>blog.value==='all'||b.id===blog.value);
+  if(!p.current.length)return describe();
+  const inputs=panel.querySelectorAll('button,select');
+  inputs.forEach(x=>x.disabled=true);
+  status.textContent='기간별 자료를 모으고 있어요.';
+  try{
+   const file=await buildOperationReport(p,selected,blog.value==='all');
+   const type=button.dataset.export;
+   if(type==='copy'){
+    await navigator.clipboard.writeText(file.md);
+    status.textContent='리포트를 복사했어요.';
+   }else{
+    const blob=new Blob([type==='csv'?'\uFEFF'+file.csv:file.md],{type:type==='csv'?'text/csv;charset=utf-8':'text/markdown;charset=utf-8'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;
+    link.download=file.name+'.'+type;
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    status.textContent='다운로드를 시작했어요.';
+   }
+  }catch{status.textContent='자료 조회 또는 내보내기에 실패했어요. 연결과 브라우저 권한을 확인하세요.'}
+  finally{inputs.forEach(x=>x.disabled=false)}
+ });
+}
+async function buildOperationReport(p,blogs,all){
+ const {current,prior,monthly,start,end}=p;
+ const kind=monthly?'월간':'주간',scope=all?'전체 블로그':blogs[0].name;
+ const wp=blogs.some(b=>b.id==='wp');
+ const [posts,previous,terms]=await Promise.all([getSummary(start,end),getSummary(prior[0],prior.at(-1)),wp?getTerms(start,end):[]]);
+ const missing='미수집';
+ const safe=value=>String(value??missing).replace(/[\r\n\t]+/g,' ').replace(/(?:Bearer\s+\S+|sb_secret_\S+|eyJ[\w.-]+|[\w.+-]+@[\w.-]+\.[a-z]{2,})/gi,'[가림]');
+ const mdCell=x=>safe(x).replaceAll('|','\\|').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const csvCell=x=>'"'+safe(x).replace(/^[\s]*[=+@-]/,v=>"'"+v).replaceAll('"','""')+'"';
+ const md=[],csv=[];
+ function table(title,header,rows){
+  md.push('## '+title,'');
+  if(!rows.length){md.push('확인된 자료 없음','');return}
+  const line=r=>'| '+r.map(mdCell).join(' | ')+' |';
+  md.push(line(header),line(header.map(()=>'---')),...rows.map(line),'');
+  csv.push([title,...header],...rows.map(row=>[title,...row]));
+ }
+ const source=b=>b.id==='wp'?'ga4':b.id;
+ const total=(days,read)=>{
+  const values=days.map(read).filter(Number.isFinite);
+  return {n:values.length,sum:values.length?values.reduce((a,b)=>a+b,0):null,length:days.length};
+ };
+ const complete=x=>x.n===x.length&&x.n>0;
+ const display=x=>x.n?num(x.sum)+' ('+x.n+'/'+x.length+'일)':missing;
+ const change=(x,y)=>complete(x)&&complete(y)&&(!p.partial||x.length===y.length)&&y.sum>0?((x.sum/y.sum-1)*100).toFixed(1)+'%':'비교 보류';
+ const compare=(label,read)=>{
+  const a=total(current,read),b=total(prior,read);
+  return [label,display(a),display(b),change(a,b)];
+ };
+ const published=POSTS.filter(r=>blogs.some(b=>b.id===r.channel)&&r.published_at);
+ const stamp=r=>new Date(r.published_at).toLocaleString('sv-SE',{timeZone:'Asia/Seoul'});
+ const inPeriod=(r,days)=>days.includes(stamp(r).slice(0,10));
+ const url=r=>{
+  const raw=r.url||(r.channel.startsWith('naver:')&&/^\d+$/.test(r.post_key)?'https://blog.naver.com/'+r.channel.slice(6)+'/'+r.post_key:'');
+  try{const u=new URL(raw);return u.protocol==='https:'?u.origin+u.pathname:missing}catch{return missing}
+ };
+ const postId=r=>r.channel+'|'+r.post_key;
+ const postMap=new Map(published.map(r=>[postId(r),r]));
+ const confirmed=posts.filter(r=>postMap.has(postId(r)));
+ const title=kind+' 운영 리포트 · '+scope;
+ const generated=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Seoul'});
+ const collection=[H.collector?.ran,H.collector_cloud?.ran].filter(x=>Number.isFinite(Date.parse(x))).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1);
+ md.push('# '+mdCell(title),'',TRIAL?'**체험용 예시 자료**':'','- 기간 '+start+' ~ '+end+(p.partial?' · 중간 집계':''),'- 비교 '+prior[0]+' ~ '+prior.at(-1),'- 생성 '+generated+' · 한국시간','- 최근 수집 '+(collection?stamp({published_at:collection}):'미확인'),'');
+ csv.push(['리포트',title],['기간',start,end],['비교',prior[0],prior.at(-1)],['생성',generated]);
+ const stats=blogs.map(b=>compare(b.name+' 조회수',day=>val(source(b),'pageviews',day)));
+ if(all)stats.unshift(compare('전체 조회수',day=>{
+  const values=blogs.map(b=>val(source(b),'pageviews',day));
+  return values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0):null;
+ }));
+ if(all){
+  for(const name of ['adsense','adpost'])stats.push(compare((name==='adsense'?'애드센스':'애드포스트')+' 수익(원)',d=>val(name,'earnings',d)));
+  const ad=d=>['adsense','adpost'].every(s=>Number.isFinite(val(s,'earnings',d)))?rev(d):null;
+  stats.push(compare('광고 합계(원)',ad),compare('순수익(원)',d=>Number.isFinite(ad(d))&&ledgerOK?net(d):null));
+ }
+ table('기간별 성과',['지표','선택 기간','이전 기간','증감률'],stats);
+ if(all){
+  const ad=total(current,d=>val('adsense','earnings',d)),pv=total(current,d=>val('adsense','pageviews',d));
+  const rate=complete(ad)&&complete(pv)&&pv.sum>0?ad.sum/pv.sum:null;
+  md.push('- 애드센스 '+(ad.n?usd(ad.sum)+' (원화 기록 환산)':'미수집')+' · '+fxText(),'- 애드센스 페이지뷰 기준 조회당 수익 '+(rate===null?'보류':rate.toFixed(2)+'원')+' · RPM '+(rate===null?'보류':won(rate*1000)),'- 가계부 '+(LED.some(x=>current.includes(x.day))?'기타 수입 '+won(current.reduce((n,d)=>n+lin(d),0))+' · 지출 '+won(current.reduce((n,d)=>n+lout(d),0)):'입력 내역 없음'),'');
+ }
+ table('일별 통계',['날짜',...blogs.map(b=>b.name+' 조회수'),...(all?['애드센스 원','애드포스트 원']:[])],current.map(d=>[d,...blogs.map(b=>val(source(b),'pageviews',d)),...(all?['adsense','adpost'].map(s=>val(s,'earnings',d)):[])]));
+ table('발행 기록',['블로그','현재 등록 편수','이전 등록 편수'],blogs.map(b=>[b.name,published.filter(r=>r.channel===b.id&&inPeriod(r,current)).length,published.filter(r=>r.channel===b.id&&inPeriod(r,prior)).length]));
+ table('신규 글',['블로그','발행 시각 KST','제목','URL'],published.filter(r=>inPeriod(r,current)).sort((a,b)=>b.published_at.localeCompare(a.published_at)).map(r=>[chName(r.channel),stamp(r),r.title,url(r)]));
+ if(monthly){
+  const months=[];
+  let first=start;
+  for(let i=0;i<6;i++){
+   const last=i===0?end:addDays(first,-1);
+   first=last.slice(0,8)+'01';
+   const days=[];
+   for(let d=first;d<=last;d=addDays(d,1))days.push(d);
+   for(const b of blogs){
+    const views=total(days,d=>val(source(b),'pageviews',d));
+    const count=published.filter(r=>r.channel===b.id&&inPeriod(r,days)).length;
+    months.push([first.slice(0,7),b.name,display(views),count]);
+   }
+  }
+  table('최근 6개월 추이',['월','블로그','조회수','발행 기록'],months);
+ }
+ const old=new Map(previous.map(r=>[postId(r),r]));
+ for(const b of blogs){
+  const ranked=confirmed.filter(r=>r.channel===b.id&&r.rawViews!=null).sort((a,b)=>b.views-a.views);
+  table(b.name+' · 조회수 상위 '+(monthly?30:20)+'편',['제목','URL','조회수','이전 조회수','글 수익 원','노출','클릭','CTR','검색순위'],ranked.slice(0,monthly?30:20).map(r=>[r.title,url(r),r.rawViews,old.get(postId(r))?.rawViews,r.revenue,r.rawImpressions,r.rawClicks,r.rawImpressions>0&&r.rawClicks!=null?(100*r.rawClicks/r.rawImpressions).toFixed(2)+'%':null,r.position]));
+ }
+ if(wp)table('구글 검색어 · 워드프레스',['검색어','클릭','노출','CTR','검색순위'],terms.slice().sort((a,b)=>b.clicks-a.clicks).slice(0,monthly?50:30).map(r=>[r.query,r.clicks,r.impressions,r.impressions>0?(100*r.clicks/r.impressions).toFixed(2)+'%':null,r.position]));
+ md.push('## 자료 해석과 누락','','- 네이버 블로그 조회수와 워드프레스 GA4 페이지뷰는 집계 방식이 다릅니다. 네이버 글별 조회수는 실험 수집 자료이며 글별 수익은 미수집입니다.','- 게시글 통계는 기록된 날짜의 합계입니다. 발행 목록과 일치한 글만 순위에 포함합니다. 검색 통계는 지연될 수 있습니다.','- 수익은 계정 단위입니다. 블로그별 수익 배분은 확인 불가입니다.','- 크리에이터 어드바이저의 채널 조회수, 성별·연령별 조회수, 유입검색어와 주제별 인기 검색어는 각각 별도 집계입니다. 같은 수치를 중복 합산하지 마세요.');
+ if(failedReports.has(start+'~'+end)||failedReports.has(prior[0]+'~'+prior.at(-1)))md.push('- 게시글 통계 조회 실패 · 일부 기간 누락');
+ if(wp&&failedReports.has('t'+start+'~'+end))md.push('- 검색어 조회 실패');
+ const name='블로그'+kind+'리포트_'+(monthly?start.slice(0,7):start+'_'+end)+(all?'':'_'+scope.replace(/[\\/:*?"<>|]/g,'_'));
+ return {name,md:md.join('\n')+'\n',csv:csv.map(r=>r.map(csvCell).join(',')).join('\r\n')};
+}
+
 function showTab(t){
  if(!TRIAL&&!kwUser)return;
- $('mobileNav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',(b.dataset.tab?b.dataset.tab===t:['ideas','health','cal'].includes(t))?'page':'false'));
+ $('mobileNav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',(b.dataset.tab?b.dataset.tab===t:['operations','ideas','health','cal'].includes(t))?'page':'false'));
 TAB=t;TABS.forEach(k=>$('tab-'+k).hidden=k!==t);$('nav').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t?'page':'false'));
   if(location.hash!=='#'+t)history.replaceState(null,'','#'+t);
   if(t==='keywords'){if(kwOpen)kwOpen();else kwOpen=keywordWorkspace(kwUser)}
-  if(t==='home')renderHome();if(t==='money')renderMoney();if(t==='posts')renderPosts();if(t==='cal')renderCal();if(t==='health')renderHealth();if(t==='ideas')renderIdeas()}
+  if(t==='home')renderHome();if(t==='money')renderMoney();if(t==='posts')renderPosts();if(t==='cal')renderCal();if(t==='health')renderHealth();if(t==='ideas')renderIdeas();if(t==='operations')operationReport()}
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)showTab(b.dataset.tab)});
 addEventListener('hashchange',()=>{const t=location.hash.slice(1);if(TABS.includes(t)&&t!==TAB)showTab(t)});
 let rT;addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(()=>{if(TAB==='home')renderHome();if(TAB==='money')renderMoney();if(TAB==='health')renderHealth();if(TAB==='cal')drawWeeks()},150)});
